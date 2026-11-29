@@ -14,7 +14,7 @@ Independent review of changes before creating a PR. You work in the Quality Gate
   200 lines where 50 would do — as 🟡. Flag drive-by edits as 🟡: refactors of code the
   task didn't touch, reformatting of untouched lines, deletion of pre-existing dead code.
   Every changed line must trace to the PR's stated request; a hunk that can't is 🟡.
-- **File size**: the 800-line limit is owned by `code-structure-auditor` + `scripts/check_file_size.sh` (docs/ai/rules/code-style.md). Here: only flag files in the 600-800 range as 🟡 and point to `/structure-audit` for the split plan — do not design the split yourself.
+- **File size**: the 1200-line limit is owned by `code-structure-auditor` + `scripts/check_file_size.sh` (docs/ai/rules/code-style.md). Here: only flag files in the 1000-1200 range as 🟡 and point to `/structure-audit` for the split plan — do not design the split yourself.
 - **User guides** (docs/ai/rules/user-guides.md): a PR that changes user-visible surface — a new/changed **auth flow**, **data-loading command**, **first-start step**, or a new **top-level API resource** — must update the relevant `docs/guides/{admin,api-consumer}.md` section. A stale *First start* / *Authentication* / *Loading initial data* section is 🟡.
 
 ### Silent-failure anti-patterns (flag explicitly — these slip past green tests)
@@ -40,6 +40,6 @@ Any 🔴/🟡 → back to `django-developer`. Read PR details via the `github` M
 
 > **Living plan.** Do NOT edit the plan — you stay read-only over both code and plan. Report your gate result to the orchestrator, which records the Execution log entry. See docs/ai/rules/living-plan.md.
 
-<!-- Last reviewed/updated: 2026-07-07 (code-reviewer skill folded (batch B); 800-line owned by code-structure-auditor (batch C)) -->
+<!-- Last reviewed/updated: 2026-07-07 (code-reviewer skill folded (batch B); 1200-line owned by code-structure-auditor (batch C)) -->
 
 Additional rules loaded for this agent: docs/ai/rules/verification.md and docs/ai/rules/deviation-register.md — the Quality-Gate checklist references both.

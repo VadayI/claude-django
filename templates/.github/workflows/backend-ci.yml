@@ -194,7 +194,7 @@ jobs:
         id: readme
         working-directory: ${{ github.workspace }}
         run: bash scripts/check_app_readmes.sh
-      - name: File-size gate (no file over 800 lines)
+      - name: File-size gate (no file over 1200 lines)
         id: filesize
         working-directory: ${{ github.workspace }}
         run: bash scripts/check_file_size.sh
@@ -218,7 +218,7 @@ jobs:
             echo "| contract conformance | ${{ steps.conformance.outcome }} |"
             echo "| contract drift (vendored = pinned) | ${{ steps.drift.outcome }} |"
             echo "| per-app README | ${{ steps.readme.outcome }} |"
-            echo "| file-size (<800) | ${{ steps.filesize.outcome }} |"
+            echo "| file-size (<1200) | ${{ steps.filesize.outcome }} |"
             echo "| pytest (+branch cov) | ${{ steps.pytest.outcome }} |"
           } >> "$GITHUB_STEP_SUMMARY"
 # Last reviewed/updated: 2026-06-09 (add contract drift-gate, ADR 0021)

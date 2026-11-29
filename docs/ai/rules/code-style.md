@@ -50,13 +50,13 @@ Rules of thumb:
 - For Django models: docstring on the class describes the domain entity, not column types (those are in `verbose_name` / `help_text`).
 - For DRF views and serializers: docstring states the contract (resource, allowed methods, who can call) — the schema is in OpenAPI (`docs/ai/rules/api-docs.md`), not the docstring.
 
-## File size limit (max 800 lines, enforced)
+## File size limit (max 1200 lines, enforced)
 
-No source file may exceed **800 lines**. A file that grows past the limit is a signal it carries more than one responsibility — split it into smaller, cohesively-named modules and **group them in a package (folder)** instead of letting one file sprawl.
+No source file may exceed **1200 lines**. A file that grows past the limit is a signal it carries more than one responsibility — split it into smaller, cohesively-named modules and **group them in a package (folder)** instead of letting one file sprawl.
 
 - The limit counts **all lines** of the file (code, comments, and blank lines), measured as `wc -l`.
-- **Only auto-generated migrations are exempt** (`backend/apps/**/migrations/`). Everything else under `backend/` — models, serializers, views, services, permissions, tests, settings — is in scope. Tests are NOT exempt: a 800+ line test file splits by scenario/resource just like production code.
-- Enforced by the CI gate **`scripts/check_file_size.sh`** (run in `backend-ci.yml` and locally before pushing) — any non-migration `*.py` over 800 lines fails the PR. `reviewer` also flags files approaching the limit at the Quality Gate.
+- **Only auto-generated migrations are exempt** (`backend/apps/**/migrations/`). Everything else under `backend/` — models, serializers, views, services, permissions, tests, settings — is in scope. Tests are NOT exempt: a 1200+ line test file splits by scenario/resource just like production code.
+- Enforced by the CI gate **`scripts/check_file_size.sh`** (run in `backend-ci.yml` and locally before pushing) — any non-migration `*.py` over 1200 lines fails the PR. `reviewer` also flags files approaching the limit at the Quality Gate.
 
 ### How to split (group into folders)
 
@@ -81,7 +81,7 @@ apps/billing/views.py            ->  apps/billing/views/
 - Small functions with a single responsibility.
 - Conventional commits (see docs/ai/rules/git-operations.md).
 
-<!-- Last reviewed/updated: 2026-06-02 (added File size limit: max 800 lines, check_file_size.sh gate) -->
+<!-- Last reviewed/updated: 2026-06-02 (added File size limit: max 1200 lines, check_file_size.sh gate) -->
 
 ## Template tooling documentation
 

@@ -30,6 +30,11 @@ First a failing test (RED), then code (GREEN), then refactor. Details — docs/a
   gives the exact command — `make ci` (or the raw command below) — and records the
   result the user reports, with its time, in the session record. A full run the
   agent did not see is `NOT_VERIFIED`, never assumed green.
+- **Pre-push runs only a fast subset** of the backend catalog (drift, ruff, stubs,
+  policy, file size; `profile: fast`). The full catalog with pytest and conformance
+  runs only when the user asks: `AI_PREPUSH_PROFILE=full git push` or
+  `scripts/ai/runner.py` directly. A fast result is never full evidence for
+  `git_lifecycle.py verify`/`merge`.
 - Parallelism: `pytest-xdist` (`-n auto --dist loadfile`) is on by default in
   `make test`/`make ci`. It pays off only with the clone in WSL ext4 (ADR `0027`);
   on a Windows-drive bind mount the workers serialize on I/O. For one quick test
