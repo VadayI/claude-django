@@ -1,8 +1,8 @@
 # 2026-11-17 — Q02 hook reliability (D18, D25, D26)
 
-Branch `chore/q02-hook-reliability` from `main`. Nothing is merged (D01).
+Branch `chore/q02-hook-reliability` from `main`. Contract Q02 merged 2026-11-29 (`65f32e9`); this branch is repinned to that integrated core. Merge of this repository — on the user's command (D01).
 
-- Core on a development pin (contract `eb9bc47`). Hooks: `"${AI_PYTHON:-python3}" "$CLAUDE_PROJECT_DIR/..."`, fail-closed policies, anchored `Read` rules; agent colours from the allowed set; native Windows needs Git Bash and `AI_PYTHON` (ADR 0022 amendment).
+- Core on the integrated pin (contract `65f32e9`). Hooks: `"${AI_PYTHON:-python3}" "$CLAUDE_PROJECT_DIR/..."`, fail-closed policies, anchored `Read` rules; agent colours from the allowed set; native Windows needs Git Bash and `AI_PYTHON` (ADR 0022 amendment).
 - This session: `docs/sessions/20261117T150322Z-claude-db2534.md`.
 - Next: publish, manual acceptance in a live Claude Code session (handoff Q02 §4 p. 6), merge on command; then P08b.
 
