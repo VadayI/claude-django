@@ -225,7 +225,7 @@ class DeliveryTests(unittest.TestCase):
             ["django.core-receipt", "django.delivery-unittest", "django.adapter-drift"],
         ])
         receipt = json.loads((ROOT / "docs/ai/core-source.json").read_text(encoding="utf-8"))
-        self.assertEqual(receipt["source_commit"], "8f6a8fb051139ef3e8efc634cc5b63b217b2480b")
+        self.assertEqual(receipt["source_commit"], "65f32e92c7d050742fc48e7b403f6f85e2702427")
         self.assertEqual(receipt["pin_status"], "integrated")
         self.assertEqual(receipt["observed_upstream_main"], receipt["source_commit"])
         instruction = json.loads((ROOT / "templates/ai/instruction-delivery.json").read_text(encoding="utf-8"))
