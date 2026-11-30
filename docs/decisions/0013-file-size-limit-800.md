@@ -1,6 +1,6 @@
 # 13. Ліміт 800 рядків на файл + CI-гейт + агент code-structure-auditor
 
-- **Status:** Accepted
+- **Status:** Accepted; ліміт 800 замінено на 1200 ([0028](0028-file-size-limit-1200.md))
 - **Date:** 2026-06-02
 - **Deciders:** Project maintainer
 - **Tags:** code-style, ci-gate, refactoring, agents, maintainability

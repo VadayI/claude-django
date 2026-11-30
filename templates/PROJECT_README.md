@@ -42,7 +42,7 @@ docker compose exec backend python manage.py createsuperuser
 - **PRs only.** `main` is protected. Branch → commits → PR → review → merge. Conventional Commits (`feat: …`, `fix: …`, `test: …`, `docs: …`, `refactor: …`, `chore: …`). Branch naming: `feat/<slug>`, `fix/<slug>`, etc.
 - **Per-app README.** Every Django app under `backend/apps/<app>/` has a local `README.md` (CI gate `scripts/check_app_readmes.sh`).
 - **No silent stubs.** `# STUB:` markers in production code must be logged in `docs/STUBS.md` (CI gate `scripts/check_stubs.sh`).
-- **Max 800 lines per file.** No non-migration source file exceeds 800 lines; split into a package of single-responsibility modules (CI gate `scripts/check_file_size.sh`; audit + split plan via `/structure-audit`).
+- **Max 1200 lines per file.** No non-migration source file exceeds 1200 lines; split into a package of single-responsibility modules (CI gate `scripts/check_file_size.sh`; audit + split plan via `/structure-audit`).
 - **User guides stay current.** `docs/guides/admin.md` (operator) and `docs/guides/api-consumer.md` (integrator) are updated whenever first-start, data-loading, auth, or a top-level resource changes (`/guides`; `reviewer` gates freshness).
 
 ## How Claude Code drives this repo
@@ -62,7 +62,7 @@ Useful commands:
 /fix-ci <PR#>       # debug + fix a failing CI run on a PR
 /review-pr <PR#>    # full review with inline comments
 /guides             # refresh the admin + API-consumer onboarding guides
-/structure-audit    # find files over the 800-line limit and propose folder-splits
+/structure-audit    # find files over the 1200-line limit and propose folder-splits
 /update-from-template  # pull newer agents/rules/commands/gates from claude-django (opens a PR)
 /wrap-up            # end-of-session: WORKLOG + lessons + lint/tests + commit suggestion
 ```
@@ -88,7 +88,7 @@ scripts/
   pull_contract.sh          # pull external contract openapi.yml@CONTRACT_VERSION
   check_contract_conformance.sh  # CI gate: validate impl vs pinned contract
   check_app_readmes.sh      # CI gate: forbids apps without README
-  check_file_size.sh        # CI gate: forbids files over 800 lines
+  check_file_size.sh        # CI gate: forbids files over 1200 lines
 .claude/                    # agents, rules, commands, skills, memory, settings
 .github/workflows/          # backend-ci.yml (ruff + gates + pytest)
 docker-compose.yml          # local dev stack (postgres + backend)

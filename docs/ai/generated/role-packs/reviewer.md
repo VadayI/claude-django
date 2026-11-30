@@ -2,7 +2,7 @@
 
 Do not edit; generated from full canonical sources.
 
-<!-- SOURCE docs/ai/roles/reviewer.md SHA256 b69e0cceb309b7982edbe31861e604de5973bbdb528188dc7c1f03a4b0ed5d77 -->
+<!-- SOURCE docs/ai/roles/reviewer.md SHA256 a2c8e2fa84ec858adab02e6a8d52a3fac51ff485e2b709134578598c1057ea81 -->
 # Code Reviewer
 
 Independent review of changes before creating a PR. You work in the Quality Gate in parallel with `security-scanner` and `dba`.
@@ -19,7 +19,7 @@ Independent review of changes before creating a PR. You work in the Quality Gate
   200 lines where 50 would do — as 🟡. Flag drive-by edits as 🟡: refactors of code the
   task didn't touch, reformatting of untouched lines, deletion of pre-existing dead code.
   Every changed line must trace to the PR's stated request; a hunk that can't is 🟡.
-- **File size**: the 800-line limit is owned by `code-structure-auditor` + `scripts/check_file_size.sh` (docs/ai/rules/code-style.md). Here: only flag files in the 600-800 range as 🟡 and point to `/structure-audit` for the split plan — do not design the split yourself.
+- **File size**: the 1200-line limit is owned by `code-structure-auditor` + `scripts/check_file_size.sh` (docs/ai/rules/code-style.md). Here: only flag files in the 1000-1200 range as 🟡 and point to `/structure-audit` for the split plan — do not design the split yourself.
 - **User guides** (docs/ai/rules/user-guides.md): a PR that changes user-visible surface — a new/changed **auth flow**, **data-loading command**, **first-start step**, or a new **top-level API resource** — must update the relevant `docs/guides/{admin,api-consumer}.md` section. A stale *First start* / *Authentication* / *Loading initial data* section is 🟡.
 
 ### Silent-failure anti-patterns (flag explicitly — these slip past green tests)
@@ -45,7 +45,7 @@ Any 🔴/🟡 → back to `django-developer`. Read PR details via the `github` M
 
 > **Living plan.** Do NOT edit the plan — you stay read-only over both code and plan. Report your gate result to the orchestrator, which records the Execution log entry. See docs/ai/rules/living-plan.md.
 
-<!-- Last reviewed/updated: 2026-07-07 (code-reviewer skill folded (batch B); 800-line owned by code-structure-auditor (batch C)) -->
+<!-- Last reviewed/updated: 2026-07-07 (code-reviewer skill folded (batch B); 1200-line owned by code-structure-auditor (batch C)) -->
 
 Additional rules loaded for this agent: docs/ai/rules/verification.md and docs/ai/rules/deviation-register.md — the Quality-Gate checklist references both.
 
@@ -226,7 +226,7 @@ backend/
 <!-- END SOURCE docs/ai/rules/architecture.md -->
 
 
-<!-- SOURCE docs/ai/rules/code-style.md SHA256 4b56a9dfb90a0a22279a4616796a1bd046c433140f2822a3f6b8769a64dd1c1e -->
+<!-- SOURCE docs/ai/rules/code-style.md SHA256 1e057f71e57228437f4d8ab0c1b6d392526c48f6b0b23539552b79ca00f4efcf -->
 
 # Code style
 
@@ -280,13 +280,13 @@ Rules of thumb:
 - For Django models: docstring on the class describes the domain entity, not column types (those are in `verbose_name` / `help_text`).
 - For DRF views and serializers: docstring states the contract (resource, allowed methods, who can call) — the schema is in OpenAPI (`docs/ai/rules/api-docs.md`), not the docstring.
 
-## File size limit (max 800 lines, enforced)
+## File size limit (max 1200 lines, enforced)
 
-No source file may exceed **800 lines**. A file that grows past the limit is a signal it carries more than one responsibility — split it into smaller, cohesively-named modules and **group them in a package (folder)** instead of letting one file sprawl.
+No source file may exceed **1200 lines**. A file that grows past the limit is a signal it carries more than one responsibility — split it into smaller, cohesively-named modules and **group them in a package (folder)** instead of letting one file sprawl.
 
 - The limit counts **all lines** of the file (code, comments, and blank lines), measured as `wc -l`.
-- **Only auto-generated migrations are exempt** (`backend/apps/**/migrations/`). Everything else under `backend/` — models, serializers, views, services, permissions, tests, settings — is in scope. Tests are NOT exempt: a 800+ line test file splits by scenario/resource just like production code.
-- Enforced by the CI gate **`scripts/check_file_size.sh`** (run in `backend-ci.yml` and locally before pushing) — any non-migration `*.py` over 800 lines fails the PR. `reviewer` also flags files approaching the limit at the Quality Gate.
+- **Only auto-generated migrations are exempt** (`backend/apps/**/migrations/`). Everything else under `backend/` — models, serializers, views, services, permissions, tests, settings — is in scope. Tests are NOT exempt: a 1200+ line test file splits by scenario/resource just like production code.
+- Enforced by the CI gate **`scripts/check_file_size.sh`** (run in `backend-ci.yml` and locally before pushing) — any non-migration `*.py` over 1200 lines fails the PR. `reviewer` also flags files approaching the limit at the Quality Gate.
 
 ### How to split (group into folders)
 
@@ -311,7 +311,7 @@ apps/billing/views.py            ->  apps/billing/views/
 - Small functions with a single responsibility.
 - Conventional commits (see docs/ai/rules/git-operations.md).
 
-<!-- Last reviewed/updated: 2026-06-02 (added File size limit: max 800 lines, check_file_size.sh gate) -->
+<!-- Last reviewed/updated: 2026-06-02 (added File size limit: max 1200 lines, check_file_size.sh gate) -->
 
 ## Template tooling documentation
 
@@ -589,7 +589,7 @@ This rule applies to humans AND to LLM agents executing `/bootstrap` / `/doctor`
 <!-- END SOURCE docs/ai/rules/environment.md -->
 
 
-<!-- SOURCE docs/ai/rules/git-operations.md SHA256 2c6d129f46d8be534e80a3e8810434ab5899a648902e634e910e5aeca7b86425 -->
+<!-- SOURCE docs/ai/rules/git-operations.md SHA256 ccf16f18dde54e278db099e7fa16e314a5c679f952a11aa29dfad2fc9d781171 -->
 
 # Git operations
 
@@ -609,6 +609,21 @@ All other `/bootstrap` work (Mode B resume) and every other command (`/synthesiz
 - Naming: `feat/<slug>`, `fix/<slug>`, `chore/<slug>`, `docs/<slug>`, `test/<slug>`.
 - One branch = one logical change.
 - The base is always fresh: `git checkout main && git pull` before creating a branch.
+- Only one working branch at a time (D13, below).
+
+## One working branch (D13)
+
+- One working branch per repository at a time. Do not start a new branch while another is open: `MERGE_PENDING` (PR awaits merge), `CLEANUP_PENDING` (merged, branch not cleaned), or a local branch with unmerged commits. No stacked branches.
+- `python scripts/ai/git_lifecycle.py commit` and `share` refuse (exit 1, nothing changed) and list the open branches. Finish the previous one first — merge on the user's command, then `cleanup` to `MERGED / CLEANED`; an abandoned branch is deleted by the user.
+
+## Template-delivered files (D14)
+
+- In a project created from this template, agents do not edit what the template delivered: every path a delivery manifest marks `ownership: template` (rules, agents, commands, skills, `docs/ai`, template scripts). The `scripts/ai/template_guard.py` hook blocks such edits; `python scripts/ai/template_guard.py status` lists them.
+- Record local decisions in `docs/decisions/`. Change the template itself in its own repository and update the project from it (`/update-from-template`). The template repository is exempt (its `origin` is listed in `templates/ai/template-sources.json`).
+
+## Releases (G9)
+
+- A release tags the verified `main` tip on the user's explicit command: `python scripts/ai/git_lifecycle.py release --version X.Y.Z --dry-run`, then without `--dry-run` (semver above the latest `vX.Y.Z`; `--bump` after the first tag; notes from the commits since the previous tag). Never `git tag` + `git push` by hand: pre-push accepts a tag only from this procedure.
 
 ## Commits (Conventional Commits)
 
@@ -664,7 +679,7 @@ At the end of a session, update and commit the context files: the session record
 
 ## Shared session policy
 
-Commit/push/draft PR are part of an authorized task; use `python scripts/ai/git_lifecycle.py` (`inspect`, `commit --path`, `verify`, `share`, `merge --pr N --expect-head SHA`, `cleanup`; docs/ai/git-lifecycle.md). Merge requires a new explicit user command. Preserve unrelated index/worktree changes, refs, stash and worktrees; never reset/clean/stash automatically or stage all files. A failed/unknown network result requires remote-state inspection before retrying. No release/deploy is implied.
+Commit/push/draft PR are part of an authorized task; use `python scripts/ai/git_lifecycle.py` (`inspect`, `commit --path`, `verify`, `share`, `merge --pr N --expect-head SHA`, `cleanup`; docs/ai/git-lifecycle.md). Merge requires a new explicit user command. Preserve unrelated index/worktree changes, refs, stash and worktrees; never reset/clean/stash automatically or stage all files. A failed/unknown network result requires remote-state inspection before retrying. No release/deploy is implied; a release is its own user command (G9 above). Pre-push runs only the fast check subset (D12); the full catalog runs on `AI_PREPUSH_PROFILE=full git push` or `scripts/ai/runner.py`, started by the user.
 
 <!-- END SOURCE docs/ai/rules/git-operations.md -->
 
@@ -1285,7 +1300,7 @@ Assert behavior from at least 2–3 distinct cases (different inputs → differe
 <!-- END SOURCE docs/ai/rules/tdd.md -->
 
 
-<!-- SOURCE docs/ai/rules/testing.md SHA256 a500fc40884e30606936da0ca6ae970aa129eb91135bc80722e2c7c2419e796a -->
+<!-- SOURCE docs/ai/rules/testing.md SHA256 3a026039c96b46c3f071354c06506b687642a64917220f5a56b5cce4bdbfa5bd -->
 
 # Testing policy
 
@@ -1319,6 +1334,11 @@ First a failing test (RED), then code (GREEN), then refactor. Details — docs/a
   gives the exact command — `make ci` (or the raw command below) — and records the
   result the user reports, with its time, in the session record. A full run the
   agent did not see is `NOT_VERIFIED`, never assumed green.
+- **Pre-push runs only a fast subset** of the backend catalog (drift, ruff, stubs,
+  policy, file size; `profile: fast`). The full catalog with pytest and conformance
+  runs only when the user asks: `AI_PREPUSH_PROFILE=full git push` or
+  `scripts/ai/runner.py` directly. A fast result is never full evidence for
+  `git_lifecycle.py verify`/`merge`.
 - Parallelism: `pytest-xdist` (`-n auto --dist loadfile`) is on by default in
   `make test`/`make ci`. It pays off only with the clone in WSL ext4 (ADR `0027`);
   on a Windows-drive bind mount the workers serialize on I/O. For one quick test

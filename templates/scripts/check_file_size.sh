@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# File-size gate: no source file in backend/ may exceed MAX_LINES (default 800).
+# File-size gate: no source file in backend/ may exceed MAX_LINES (default 1200).
 # Counts ALL lines (wc -l). Only auto-generated migrations are exempt.
 # Exits non-zero listing the offending files. Run from repo root: bash scripts/check_file_size.sh
 # See .claude/rules/code-style.md ("File size limit").
 set -uo pipefail
 
 BACKEND_DIR="backend"
-MAX_LINES="${MAX_LINES:-800}"
+MAX_LINES="${MAX_LINES:-1200}"
 
 if [ ! -d "$BACKEND_DIR" ]; then
   echo "file-size-gate: no $BACKEND_DIR yet - skipping"

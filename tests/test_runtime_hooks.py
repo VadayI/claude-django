@@ -106,6 +106,23 @@ class RuntimeHookTests(unittest.TestCase):
                          ['"${AI_PYTHON:-python3}" "$CLAUDE_PROJECT_DIR/scripts/session-start.py"'])
 
 
+    def test_d14_template_guard_is_wired_fail_closed_on_edits(self):
+        """P08b: the D14 hook sits on the edit matcher, in the standard shell form, fail-closed.
+
+        Args: None; reads committed settings only.
+        Returns: None after checking the exact hook command and onFailure.
+        Raises: AssertionError when the hook is missing or not fail-closed.
+        Side effects: None.
+        """
+        settings = json.loads((ROOT / ".claude/settings.json").read_text(encoding="utf-8"))
+        group = next(group for group in settings["hooks"]["PreToolUse"]
+                     if group["matcher"] == "Write|Edit|NotebookEdit|Bash|PowerShell")
+        guard = [hook for hook in group["hooks"] if "template_guard.py" in hook.get("command", "")]
+        self.assertEqual(1, len(guard))
+        self.assertEqual('"${AI_PYTHON:-python3}" "$CLAUDE_PROJECT_DIR/scripts/ai/template_guard.py" --hook',
+                         guard[0]["command"])
+        self.assertEqual("block", guard[0]["onFailure"])
+
     def test_d17_workdir_gate_is_wired_into_prompt_and_tool_hooks(self):
         """D17: every prompt and tool call passes the working-directory gate.
 

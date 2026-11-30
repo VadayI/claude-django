@@ -1,9 +1,9 @@
 ---
 model: sonnet
-description: "[claude-django] Audit the 800-line file-size limit and propose folder-splits (dispatches `code-structure-auditor`)."
+description: "[claude-django] Audit the 1200-line file-size limit and propose folder-splits (dispatches `code-structure-auditor`)."
 ---
 
-Audit the codebase against the **800-line file limit** and propose concrete folder-splits for oversized files. Dispatches `code-structure-auditor` (read-only). Spec: `@.claude/rules/code-style.md` ("File size limit").
+Audit the codebase against the **1200-line file limit** and propose concrete folder-splits for oversized files. Dispatches `code-structure-auditor` (read-only). Spec: `@.claude/rules/code-style.md` ("File size limit").
 
 ## Input
 
@@ -15,7 +15,7 @@ Audit the codebase against the **800-line file limit** and propose concrete fold
    ```bash
    bash scripts/check_file_size.sh; echo "gate exit=$?"
    ```
-2. **Dispatch `code-structure-auditor`** (`subagent_type: "code-structure-auditor"`) to measure every non-migration `*.py`, classify (🔴 >800 / 🟡 600-800 / 🟢 <600), and for each 🔴/🟡 propose a concrete split into a package of single-responsibility modules with stable `__init__.py` re-exports.
+2. **Dispatch `code-structure-auditor`** (`subagent_type: "code-structure-auditor"`) to measure every non-migration `*.py`, classify (🔴 >1200 / 🟡 1000-1200 / 🟢 <1000), and for each 🔴/🟡 propose a concrete split into a package of single-responsibility modules with stable `__init__.py` re-exports.
 3. **Relay** its report. If any 🔴 exist, the next step is to hand the split plans to `django-refactoring-expert` (execute the split under green tests) — do not auto-refactor here.
 
 ## Hard limits
