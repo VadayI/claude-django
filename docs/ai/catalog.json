@@ -487,6 +487,11 @@
   },
   "workflows": {
     "orchestrate": "docs/ai/workflows/orchestrate.md",
-    "bootstrap": "docs/ai/workflows/bootstrap.md"
+    "bootstrap": "docs/ai/workflows/bootstrap.md",
+    "doctor": "docs/ai/workflows/doctor.md",
+    "handoff": "docs/ai/workflows/handoff.md",
+    "update-from-template": "docs/ai/workflows/update-from-template.md",
+    "verify": "docs/ai/workflows/verify.md",
+    "wrap-up": "docs/ai/workflows/wrap-up.md"
   }
 }

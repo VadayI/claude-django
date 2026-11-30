@@ -456,7 +456,7 @@ curl -fsS -o /dev/null -w '%{http_code}\n' \
 <!-- END SOURCE docs/ai/rules/docker-commands.md -->
 
 
-<!-- SOURCE docs/ai/rules/environment.md SHA256 2f3e6d39c2ca0bfb849ce4b8fb9539cf92a0037819e03d34aca06b0d1ae60839 -->
+<!-- SOURCE docs/ai/rules/environment.md SHA256 6fa762a1a0bc6ced6a64b35d244fbbf512544d3d493ff73fe8a4a318cb912f79 -->
 
 # Environment specification (the source of truth)
 
@@ -530,6 +530,26 @@ in env-detect schema v6).
 | `gh` token — repo access | Per ADR `0008`: the repo is created **by hand**, access is a **fine-grained per-repo token**. Fine-grained tokens carry no OAuth scopes, so `scopes` is empty — that is EXPECTED, not a failure. Required repository permissions on the target repo: **Contents** RW, **Metadata** RO (auto), **Pull requests** RW, **Workflows** RW, **Administration** RW (branch protection). | Capability is verified by `gh repo view <owner>/<repo>`, not by scopes. `/bootstrap` and `/doctor` print a template URL: `https://github.com/settings/personal-access-tokens/new?...&contents=write&pull_requests=write&workflows=write&administration=write` (classic PATs still gate on `repo`+`workflow`) |
 | `gh` PAT kind | **Fine-grained** (`github_pat_...`) is RECOMMENDED (ADR `0008`) and is NOT a blocker — `FINE_GRAINED_PAT_NOT_SUPPORTED` is retired. A `classic` PAT (`ghp_...`) also works but grants whole-account access (discouraged). | `python -c "import json,pathlib; print(json.loads(pathlib.Path('.ai-runtime/env-detect.json').read_text())['gh']['pat_kind'])"` — either `fine-grained` (preferred) or `classic` is accepted |
 
+### Protection layers: hooks, deny rules, sandbox (D19, D20)
+
+- **Codex hooks.** `.codex/hooks.json` runs the same policy scripts as the Claude hooks
+  (D17 working directory, D14 template-owned files, the vendored `openapi.yml` guard),
+  but only in a trusted project and only after the user reviewed it with `/hooks`
+  (trust follows the hook hash; a template update that changes the file needs a new
+  review). `python scripts/ai/hook_check.py codex` checks it (`docs/ai/hooks.md`).
+- **Deny rules are UX protection, not a security boundary.** `permissions.deny`
+  (`Read(/**/.env)` …) stops Claude's built-in file tools only; a shell command
+  (`cat .env`, `python -c "open('.env').read()"`) is outside them, and Codex does not
+  read them at all. Never describe a secret as protected because a deny rule exists.
+- **The boundary would be the OS sandbox, and Django keeps it off.** The Claude Code
+  Bash sandbox (Linux/WSL2, needs `bubblewrap` and `socat`) cannot run Docker, and
+  every working command here goes through `make` → `docker compose`; a narrow
+  exception is impossible because `excludedCommands` matches the command text
+  (`make ci` is not `docker`). It is therefore opt-in only, documented, never the
+  template default (template decision of 2026-11-17). Codex keeps its own
+  `--sandbox` (`scripts/ai/launch.py`). `/doctor` reports `bwrap`/`socat` for
+  information.
+
 ### env-detect.json integrity (hard rule)
 
 `.ai-runtime/env-detect.json` is the source of truth for `platform_supported`, `gh.pat_kind`, `gh.scopes`, and tool availability. It is rewritten by `scripts/detect-env.py` via the `SessionStart` hook (`scripts/session-start.py`) on every Claude Code CLI session, right after the shared detector wrote `.ai-runtime/environment.json`. A legacy `.claude/memory/env-detect.json` is moved to `.ai-runtime/` by the probe; two differing copies are reported, never merged. The mechanical gate `python scripts/policy/runtime_gate.py` no longer reads this file at all — it calls the shared detector in-process, so a fabricated report cannot satisfy it.
@@ -578,7 +598,7 @@ This rule applies to humans AND to LLM agents executing `/bootstrap` / `/doctor`
 - **Ask explicitly, never silently:** anything that writes secrets, force operations, deleting files, enabling branch protection (account-level), pushing. For unsetting a leaked token: `unset GITHUB_TOKEN` for the current shell, plus removing the export line from `~/.bashrc` / `~/.profile` (or `~/.zshrc`).
 - **Forbidden in `/doctor`:** committing, `git push`, pushing to `main`, printing secret values, editing application source code.
 
-<!-- Last reviewed/updated: 2026-06-03 (Scope 4: added secret scanning/push protection + Dependabot rows) -->
+<!-- Last reviewed/updated: 2026-11-30 (P08c: Codex hooks, deny rules as UX protection, sandbox off for Django) -->
 
 <!-- END SOURCE docs/ai/rules/environment.md -->
 
