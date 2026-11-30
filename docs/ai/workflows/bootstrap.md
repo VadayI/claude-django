@@ -575,6 +575,14 @@ For each failed probe:
 
 Print a summary table at the end: `N probed, M passed, K PRs opened`.
 
+## Codex users: trust the project hooks (D19)
+
+After Mode A or B, if the user works with Codex: ask them to start `codex` in the
+project root, accept the project trust prompt and review/trust the project hooks with
+`/hooks` (`PreToolUse` and `UserPromptSubmit` must show **Active**; unreviewed hooks
+are skipped silently). `python scripts/ai/hook_check.py codex` must pass. Report
+whether the user confirmed it; never mark it done yourself.
+
 ## Optional: `--dry-run` flag
 
 When the current request arguments contains `--dry-run`:
@@ -594,4 +602,4 @@ When the current request arguments contains `--dry-run`:
 
 > Pairs with `/doctor` (mode detection / scenario classification) and `/synthesize-brief` (next step after Mode A if briefs are present in `docs/`).
 
-<!-- Last reviewed/updated: 2026-07-07 (audit batch E: env-detect dedup + native-Windows runtime policy; v2 batch G: NO_GH_BIN winget remediation) -->
+<!-- Last reviewed/updated: 2026-11-30 (P08c: Codex hook trust step, D19) -->

@@ -13,7 +13,7 @@ GUARD = ROOT / "scripts/policy/block_protected_edits.py"
 class ClaudeEditGuardTests(unittest.TestCase):
     """Use subprocess input to test the actual configured entrypoint."""
 
-    def probe(self, payload: dict | str) -> subprocess.CompletedProcess[str]:
+    def probe(self, payload: dict | str, *extra: str) -> subprocess.CompletedProcess[str]:
         """Pass one synthetic Claude payload to the guarded command.
 
         Args: payload is a JSON object or malformed raw text fixture.
@@ -23,7 +23,7 @@ class ClaudeEditGuardTests(unittest.TestCase):
         Business rule: Exit two asks Claude to block the affected tool call.
         """
         data = payload if isinstance(payload, str) else json.dumps(payload)
-        return subprocess.run([sys.executable, str(GUARD)], input=data, capture_output=True,
+        return subprocess.run([sys.executable, str(GUARD), *extra], input=data, capture_output=True,
                               text=True, encoding="utf-8", check=False)
 
     def test_windows_and_multiple_files(self):
@@ -72,6 +72,30 @@ class ClaudeEditGuardTests(unittest.TestCase):
         self.assertEqual(self.probe({"tool_name": "PowerShell", "tool_input":
                                      {"command": "Set-Content docs/api/openapi.yml x"}}).returncode, 0)
         self.assertEqual(self.probe({"tool_name": "PowerShell", "tool_input": {}}).returncode, 2)
+
+    def test_codex_apply_patch_tool_and_json_protocol(self):
+        """P08c (D19): Codex sends apply_patch as a tool; --runtime codex blocks via JSON with exit 0.
+
+        Args: None; synthetic Codex payloads (shape measured in the P08c probe).
+        Returns: None after protocol assertions.
+        Raises: AssertionError if a Codex patch escapes or the reply breaks the protocol.
+        Side effects: Local subprocesses only; no DB/network/writes.
+        """
+        def codex(path: str) -> dict:
+            return {"hook_event_name": "PreToolUse", "tool_name": "apply_patch",
+                    "tool_input": {"command": f"*** Begin Patch\n*** Update File: {path}\n*** End Patch"}}
+        self.assertEqual(self.probe(codex("docs/api/openapi.yml")).returncode, 2)
+        blocked = self.probe(codex("docs/api/openapi.yml"), "--runtime", "codex")
+        self.assertEqual(blocked.returncode, 0)
+        self.assertTrue(blocked.stdout.isascii())
+        reply = json.loads(blocked.stdout)["hookSpecificOutput"]
+        self.assertEqual((reply["hookEventName"], reply["permissionDecision"]), ("PreToolUse", "deny"))
+        allowed = self.probe(codex("backend/apps/core/views.py"), "--runtime", "codex")
+        self.assertEqual((allowed.returncode, allowed.stdout), (0, ""))
+        broken = self.probe("{", "--runtime", "codex")
+        self.assertEqual(json.loads(broken.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
+        unicode_path = json.dumps(codex("docs/api/ąę/openapi.yml"), ensure_ascii=False)
+        self.assertIn("deny", self.probe(unicode_path, "--runtime", "codex").stdout)
 
 
 if __name__ == "__main__":

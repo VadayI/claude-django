@@ -1,20 +1,30 @@
 #!/usr/bin/env python3
-"""Claude PreToolUse early guard for the vendored external openapi.yml.
+"""PreToolUse early guard for the vendored external openapi.yml (Claude Code and Codex CLI).
 
-This runtime-specific parser does not intercept arbitrary shell writes. The
-contract pin and CI drift gate remain the authoritative checks.
+This parser does not intercept arbitrary shell writes. The contract pin and CI
+drift gate remain the authoritative checks. Claude: exit 2 with the reason on
+stderr. Codex (``--runtime codex``): a JSON decision on stdout and exit 0, because
+PowerShell on native Windows reports exit 2 as 1 and Codex lets that through (D19,
+docs/ai/hooks.md); the shared protocol lives in ``scripts/ai/hook_output.py``.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
+from pathlib import Path
 import re
 import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "ai"))
+from hook_output import add_runtime_argument, block, event_name, read_payload  # noqa: E402
 
 PATH_KEYS = frozenset({"file_path", "notebook_path", "path", "old_path", "new_path", "source_path", "destination_path"})
 PATCH_KEYS = frozenset({"patch", "diff", "patch_text"})
 EDIT_TOOLS = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
 SHELL_TOOLS = frozenset({"Bash", "PowerShell"})
+# Codex: osobne narzędzie, patch w tool_input.command (D19).
+PATCH_TOOLS = frozenset({"apply_patch"})
 PATCH_LINE = re.compile(r"^(?:\*\*\* (?:Add File|Delete File|Update File|Move to): |\+\+\+ |--- )(.+)$")
 
 
@@ -80,26 +90,39 @@ def protected(path: str) -> bool:
     return path.replace("\\", "/").strip("\"'").rstrip("/").split("/")[-1] == "openapi.yml"
 
 
-def main() -> int:
-    """Parse one Claude event and block recognized direct contract edits.
+def main(argv: list[str] | None = None) -> int:
+    """Parse one PreToolUse event and block recognized direct contract edits.
 
-    Args: Reads one JSON tool event from standard input.
-    Returns: 0 for an unaffected tool, 2 for protected or malformed edits.
-    Raises: None for supported JSON/shape errors; reports them on stderr.
-    Side effects: Reads stdin and may write a diagnostic to stderr; no DB,
-        filesystem, Git, network, install, release, or deployment effects.
+    Args: ``argv`` (``--runtime claude|codex``); reads one JSON tool event from stdin (UTF-8).
+    Returns: 0 for an unaffected tool; a block is exit 2 (Claude) or exit 0 with a
+        JSON decision (Codex). Malformed edits and internal errors also block.
+    Raises: None; every error is reported as a block.
+    Side effects: Reads stdin and writes a diagnostic (stderr) or a decision (stdout);
+        no DB, filesystem, Git, network, install, release, or deployment effects.
     Business rule: Arbitrary Bash/PowerShell commands are outside tool-hook
-        coverage; recognized apply_patch commands are checked by file header.
+        coverage; recognized apply_patch commands and the Codex apply_patch tool are
+        checked by file header.
     """
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    add_runtime_argument(parser)
+    runtime = parser.parse_args(argv).runtime
+    payload = None
     try:
-        payload = json.load(sys.stdin)
+        payload = read_payload()
         if not isinstance(payload, dict):
             raise ValueError("invalid payload object")
         name = payload.get("tool_name")
         tool_input = payload.get("tool_input")
         if not isinstance(name, str) or not isinstance(tool_input, dict):
             raise ValueError("missing tool name/input")
-        if name in EDIT_TOOLS:
+        if name in PATCH_TOOLS:
+            command = tool_input.get("command")
+            if not isinstance(command, str):
+                raise ValueError(f"{name} payload has no patch")
+            paths = patch_paths(command)
+            if not paths:
+                raise ValueError("apply_patch command has no recognized file path")
+        elif name in EDIT_TOOLS:
             paths = collect_paths(tool_input)
             if not paths:
                 raise ValueError("edit payload has no recognized file path")
@@ -116,13 +139,12 @@ def main() -> int:
         else:
             return 0
         if any(protected(path) for path in paths):
-            print("[protected-edits] BLOCKED direct edit of vendored openapi.yml; update the contract pin.",
-                  file=sys.stderr)
-            return 2
+            return block(runtime, event_name(payload, "PreToolUse"),
+                         "[protected-edits] BLOCKED direct edit of vendored openapi.yml; update the contract pin.")
         return 0
-    except (ValueError, TypeError, json.JSONDecodeError) as error:
-        print(f"[protected-edits] Cannot verify Claude edit payload: {error}", file=sys.stderr)
-        return 2
+    except Exception as error:  # każdy błąd wewnętrzny blokuje (Codex nie ma onFailure)
+        return block(runtime, event_name(payload, "PreToolUse"),
+                     f"[protected-edits] Cannot verify edit payload: {error}")
 
 
 if __name__ == "__main__":

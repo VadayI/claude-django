@@ -225,9 +225,11 @@ class DeliveryTests(unittest.TestCase):
             ["django.core-receipt", "django.delivery-unittest", "django.adapter-drift"],
         ])
         receipt = json.loads((ROOT / "docs/ai/core-source.json").read_text(encoding="utf-8"))
-        self.assertEqual(receipt["source_commit"], "6af2f5a1b251c0f16b45063a3999681dee430135")
-        self.assertEqual(receipt["pin_status"], "integrated")
-        self.assertEqual(receipt["observed_upstream_main"], receipt["source_commit"])
+        # Development pin w trakcie etapu, integrated po repin; scalenie dopiero po repin (D01, MERGE-*).
+        self.assertRegex(receipt["source_commit"], r"^[0-9a-f]{40}$")
+        self.assertIn(receipt["pin_status"], ("development", "integrated"))
+        if receipt["pin_status"] == "integrated":
+            self.assertEqual(receipt["observed_upstream_main"], receipt["source_commit"])
         instruction = json.loads((ROOT / "templates/ai/instruction-delivery.json").read_text(encoding="utf-8"))
         seed = json.loads((ROOT / "templates/ai/seed-inputs.json").read_text(encoding="utf-8"))
         self.assertIn(catalog_path, instruction["files"])

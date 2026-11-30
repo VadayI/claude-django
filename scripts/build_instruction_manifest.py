@@ -36,7 +36,7 @@ def render(root: Path) -> str:
              "scripts/ai/delivery_selftest.py",
              ".githooks/pre-commit", ".githooks/pre-push", "scripts/ai/git_hooks.py",
              "scripts/ai/install_git_hooks.py", "scripts/ai/test_git_hooks.py",
-             ".codex/config.toml", "docs/ai/legacy-inventory.json",
+             ".codex/config.toml", ".codex/hooks.json", "docs/ai/legacy-inventory.json",
              "docs/ai/production-structure.md", "docs/ai/legacy/claude-startup.md",
              "templates/ai/seed-inputs.json"}
     names.update(adapters["sources"])
@@ -49,7 +49,7 @@ def render(root: Path) -> str:
     files = {}
     for name in sorted(names):
         files[name] = {"sha256": digest(contained(root, name).read_text(encoding="utf-8")),
-                       "ownership": "mixed" if name in ("AGENTS.md", "CLAUDE.md", ".codex/config.toml") else "template"}
+                       "ownership": "mixed" if name in ("AGENTS.md", "CLAUDE.md", ".codex/config.toml", ".codex/hooks.json") else "template"}
         legacy = set(MIGRATION_HASHES.get(name, set()))
         if name in inventory["files"]:
             legacy.add(inventory["files"][name]["sha256"])
