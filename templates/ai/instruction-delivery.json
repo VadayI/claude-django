@@ -572,7 +572,7 @@
     },
     "docs/ai/generated/adapters-manifest.json": {
       "ownership": "template",
-      "sha256": "6f3c03ba02cb28cdf67a50501e14a347c906d0afba2a7be9fa6d839f18cc4893"
+      "sha256": "2250c6692f692c290f23510cba502c8d3a77a67bd526b11380b71cdcf52a7105"
     },
     "docs/ai/generated/role-packs/api-architect.md": {
       "ownership": "template",
@@ -712,7 +712,7 @@
     },
     "docs/ai/workflows/doctor.md": {
       "ownership": "template",
-      "sha256": "4f8c89400da949deff973e9d213350c7ba9d5fb1cd82f79ae7587bac5b82c335"
+      "sha256": "78d5bbf775d624b4f509fe514e404cd68443203513c63bd220226053f361e108"
     },
     "docs/ai/workflows/handoff.md": {
       "ownership": "template",
