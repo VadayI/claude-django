@@ -13,6 +13,10 @@
       "ownership": "template",
       "sha256": "3152901a1f1002317b5c92fe758c874d2f69fbd7778e3297f46442c18b296e3c"
     },
+    ".agents/skills/project-onboarding/SKILL.md": {
+      "ownership": "template",
+      "sha256": "04ded457c7eb2484895a81d3cb77b9412a61a553855b72b4982d413ccdca9afe"
+    },
     ".agents/skills/update-from-template/SKILL.md": {
       "ownership": "template",
       "sha256": "592f3a60f20f64a02a80828473dd6b66e560ffe663d73d98e411daf5eb9e8176"
@@ -170,7 +174,7 @@
         "121da95352fcc747f504ff58885f3e1dc5c38d2285b3b857890495c43e311b2f"
       ],
       "ownership": "template",
-      "sha256": "b4cfb249722f937a9665ee77f807f4c90db81e7212ec43fc0063b55cf62b4a52"
+      "sha256": "2fc49613dcf80d56be0a0e11159b66bd515868f8d06464d0ed23f0ec82c1ab0d"
     },
     ".claude/agents/tester.md": {
       "legacy_sha256": [
@@ -184,7 +188,7 @@
         "6275a52212648a1e7429bbc2f3cf2b902616f96f02d81e61d99698297d4a9153"
       ],
       "ownership": "template",
-      "sha256": "b0bb3ef9c21a46c16771547fca3a31bb4d3a53f65577f64dddef3bed5fff4f4c"
+      "sha256": "b1f1f6f8034a9b57a8b58dcf51b1ec760b02528b880059625565739d96543e57"
     },
     ".claude/commands/audit.md": {
       "legacy_sha256": [
@@ -255,6 +259,10 @@
       ],
       "ownership": "template",
       "sha256": "3e277fac274ab47266b193813b39078cb8f6425a1cd4cb31bf23775d87148024"
+    },
+    ".claude/commands/project-onboarding.md": {
+      "ownership": "template",
+      "sha256": "b8463766401958ce5e2b2db8cbf918044bf214fb9ba8491364e0e5eb8e745d3d"
     },
     ".claude/commands/review-pr.md": {
       "legacy_sha256": [
@@ -568,11 +576,11 @@
     },
     "docs/ai/catalog.json": {
       "ownership": "template",
-      "sha256": "3a62512f7412c9addc9eb5515b07020fb3aecf96c36bf8738380570b7a0c2361"
+      "sha256": "740a18bae33f813ebe291e2c7e74cf943d275b6815a6232edd86234da63120ba"
     },
     "docs/ai/generated/adapters-manifest.json": {
       "ownership": "template",
-      "sha256": "2250c6692f692c290f23510cba502c8d3a77a67bd526b11380b71cdcf52a7105"
+      "sha256": "5c7ca84887a58e849b27f7512bc8ddaa830bf79bfb5ab8c498bc50004802d3ff"
     },
     "docs/ai/generated/role-packs/api-architect.md": {
       "ownership": "template",
@@ -704,15 +712,15 @@
     },
     "docs/ai/rules/workflow.md": {
       "ownership": "template",
-      "sha256": "b8d38f0786fa392581aebc37fdf02574b9df7f04440a0ccec678c41017a275f8"
+      "sha256": "9efde39f57c7fd3e954d65a4262dfdbcea0ddd2a76b343f9dc4c7cdcb07554f0"
     },
     "docs/ai/workflows/bootstrap.md": {
       "ownership": "template",
-      "sha256": "726d46029c1f6bf1baa35f3e9043a4d18b4b12748b7161d6a91766ee0b372dcb"
+      "sha256": "c1c7b6b9d41712b3d27c744762967c08ae13798a2049085ffb57be0c4df20798"
     },
     "docs/ai/workflows/doctor.md": {
       "ownership": "template",
-      "sha256": "78d5bbf775d624b4f509fe514e404cd68443203513c63bd220226053f361e108"
+      "sha256": "e7b93c5f5165ec6fa6cc5c7fc893c0933cdac78a94007ed4ca880aabec4ce784"
     },
     "docs/ai/workflows/handoff.md": {
       "ownership": "template",
@@ -720,7 +728,11 @@
     },
     "docs/ai/workflows/orchestrate.md": {
       "ownership": "template",
-      "sha256": "ddb7967e66666ae1d8b1d211be19311e892b33f7f1ddba6b9f86cc891a7270ad"
+      "sha256": "576660c2f3ad7c3401e169c35ba47b141ab1b4c152463d2c4c457998af99591d"
+    },
+    "docs/ai/workflows/project-onboarding.md": {
+      "ownership": "template",
+      "sha256": "e28a5be726e8a6c4d4352f584b32276da24f4059c35de9e0dd892f70d1554042"
     },
     "docs/ai/workflows/update-from-template.md": {
       "ownership": "template",

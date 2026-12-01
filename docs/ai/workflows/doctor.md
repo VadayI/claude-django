@@ -69,7 +69,7 @@ Optional request arguments (`ARGS`): a scope to limit the audit — `system`, `c
 1b. **Scenario detection.** Classify the project state into ONE of five:
    - `no-config` — `.claude/`, `CLAUDE.md`, `templates/` missing → recommend the README Quick start.
    - `fresh` — config copied but no `.git/` and no `backend/` → recommend `/bootstrap` (Mode A).
-   - `foreign-django` — a Django project exists (`manage.py` at the root or under `backend/`) BUT no template lineage: `docs/project-state/template-lineage.json` absent AND (`CLAUDE.md` missing or without the claude-django `@`-import block) → recommend `/adopt` (additive attach via `template-sync`, ADR `0026`) — NOT `/bootstrap`, which assumes template scaffolding.
+   - `foreign-django` — a Django project exists (`manage.py` at the root or under `backend/`) BUT no template lineage: `docs/project-state/template-lineage.json` absent AND (`CLAUDE.md` missing or without the claude-django `@`-import block) → recommend the `project-onboarding` procedure first (run from a checkout that has the family core — this template or a derived project — with this project as the target, never in a session opened in the foreign project; `docs/ai/onboarding.md`), then, after the user committed its report, `/adopt --report docs/onboarding/REPORT.md` (additive attach via `template-sync`, ADRs `0026`, `0029`; Claude Code only until P12) — NOT `/bootstrap`, which assumes template scaffolding.
    - `existing-incomplete` — template-derived (not foreign), has `.git/` + GitHub remote BUT one or more of: no drf-spectacular in settings, no `CONTRACT_VERSION` pin, no `docs/api/openapi.yml`, no branch protection, missing per-app READMEs → recommend `/bootstrap` (Mode B). **Exception:** on a **private repo on the free GitHub plan** branch protection is unavailable (the API returns 403), so its absence there is EXPECTED — do NOT treat it as incomplete or push to enable it; note the free-plan limitation (make the repo public or upgrade to Pro to enable, or keep PR-only by discipline).
    - `active` — has everything → recommend `/preflight` and start a feature.
 
@@ -91,6 +91,7 @@ Optional request arguments (`ARGS`): a scope to limit the audit — `system`, `c
    Only when NO hard-STOP flag is active, recommend based on the detected scenario from step 1b:
    - `no-config` → "Run the Quick start in README to copy the config first."
    - `fresh` → "Run `/bootstrap` to scaffold the Django project."
+   - `foreign-django` → "Run `project-onboarding` for this project from a checkout with the family core (adapt, then commit the report), then `/adopt --report docs/onboarding/REPORT.md`."
    - `existing-incomplete` → "Run `/bootstrap` — Mode B will PR each missing piece."
    - `active` → "Run `/preflight` to verify build inputs, then start a feature."
 
@@ -103,4 +104,4 @@ Optional request arguments (`ARGS`): a scope to limit the audit — `system`, `c
 - Do not edit application source code here — environment/config only.
 - Honor the project rule that the `D:` drive is unreliable for git; do git operations manually on Windows when relevant.
 
-<!-- Last reviewed/updated: 2026-11-17 (Q02: hook_check.py — Claude Code >= 2.1.295, hook style, workspace trust) -->
+<!-- Last reviewed/updated: 2026-12-01 (P10: foreign-django → project-onboarding, then /adopt --report) -->

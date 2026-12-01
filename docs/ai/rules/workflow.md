@@ -44,7 +44,7 @@ Decision tree:
 On a **new project**, the orchestrator's first action depends on detected state (use `/doctor` to find out):
 
 1. `/doctor` — detect scenario (`fresh` / `existing-incomplete` / `active` / `no-config`) and recommend the next command.
-2. `/bootstrap` — execute scaffold (Mode A: fresh) or PR each missing piece (Mode B: resume). `/bootstrap` is a **binary command, NOT part of the feature pipeline**. For a **foreign** existing project (no template lineage) use `/adopt` instead — additive attach, ADR `0026`.
+2. `/bootstrap` — execute scaffold (Mode A: fresh) or PR each missing piece (Mode B: resume). `/bootstrap` is a **binary command, NOT part of the feature pipeline**. For a **foreign** existing project (no template lineage) run the `project-onboarding` procedure first (audit and report, never in a session opened in that project), then `/adopt --report <path>` — additive attach, ADRs `0026`, `0029`.
 3. `/synthesize-brief` (optional but recommended) — synthesize `docs/PROJECT.md` from `docs/**`. Run AFTER placing brief/ТЗ/PDFs into `docs/`, BEFORE `/preflight`.
 4. `/preflight` — build-inputs gate before the first feature.
 5. Standard feature pipeline (`ba → api-architect → ...`).
@@ -151,4 +151,4 @@ Activate only when the task calls for it; they are not part of the default pipel
 | File-size audit (>1200 lines) + folder-split plan | `code-structure-auditor` | standalone, read-only; on demand via `/structure-audit` |
 | Sync a derived project's config to a newer template version | `template-sync` | standalone; on demand via `/update-from-template` (PR-only) |
 | Complex domain modeling (DDD-lite) | `domain-architect` | after `ba`, before `api-architect` |
-<!-- Last reviewed/updated: 2026-05-27 -->
+<!-- Last reviewed/updated: 2026-12-01 (P10: project-onboarding before /adopt) -->

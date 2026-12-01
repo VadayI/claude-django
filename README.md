@@ -227,13 +227,17 @@ Then install any needed optional plugins (see below). Mixed-owned instruction fi
 6. `claude` → `/doctor` → `/preflight` — re-verify environment and build inputs (six blockers: brief, stack, maturity stage, Context7, contract link, GitHub access).
 7. First feature through the standard pipeline (`ba → api-architect → ...`).
 
-For an existing project from a second machine: skip step 1 (clone instead), run `/doctor` — it detects `active` / `existing-incomplete` (template-derived) or `foreign-django` (→ `/adopt`) and tells you what to run next.
+For an existing project from a second machine: skip step 1 (clone instead), run `/doctor` — it detects `active` / `existing-incomplete` (template-derived) or `foreign-django` (→ `project-onboarding`, then `/adopt`) and tells you what to run next.
 
 ---
 
 ## Adopting into an existing (foreign) Django project
 
-The Quick start above seeds a **new/greenfield** folder. For a project that already has its own code, CI, and `CLAUDE.md`, use **`/adopt`** instead — it attaches the config **additively** via the `template-sync` machinery: new files are copied, existing files are never overwritten (conflicts arrive as `*.adopt-proposed` copies + a merge report), layout differences are surveyed, and the whole change lands as a **PR** (ADR `0026`). `install.sh` deliberately refuses to seed into such a project so nothing gets clobbered. After the adopt-PR merges, the project has template lineage — upgrades flow through `/update-from-template` like any derived project.
+The Quick start above seeds a **new/greenfield** folder. For a project that already has its own code, CI, and `CLAUDE.md`, the path is **onboarding → adopt** (ADRs `0026`, `0029`):
+
+1. **`project-onboarding`** — from a checkout that already has the family core (this template or a derived project, on ext4 or native Windows), with the foreign project as the target; never open a session in the foreign project before the audit is finished. A read-only inventory, a controlled export, an optional Docker isolation check that you run yourself, and `docs/onboarding/REPORT.md` (`docs/ai/onboarding.md`). In `adapt` mode a reviewed plan writes only the report, its receipt and `docs/project-state/project.json` into the project.
+2. **Review and commit** the onboarding files in the foreign project (a PR if it uses them).
+3. **`/adopt --report docs/onboarding/REPORT.md`** — in a Claude Code session in the project (Codex has no `/adopt` until P12). It checks that the report's revision is an ancestor of HEAD and that only onboarding files changed since, takes the layout survey and adaptation notes from the report, and attaches the config **additively** via the `template-sync` machinery: new files are copied, existing files are never overwritten (conflicts arrive as `*.adopt-proposed` copies + a merge report), and the whole change lands as a **PR**. Without a matching report it stops and points to `project-onboarding`. `install.sh` deliberately refuses to seed into such a project so nothing gets clobbered. After the adopt-PR merges, the project has template lineage — upgrades flow through `/update-from-template` like any derived project.
 
 ## Updating an existing project from the template
 

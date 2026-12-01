@@ -492,6 +492,7 @@
     "handoff": "docs/ai/workflows/handoff.md",
     "update-from-template": "docs/ai/workflows/update-from-template.md",
     "verify": "docs/ai/workflows/verify.md",
-    "wrap-up": "docs/ai/workflows/wrap-up.md"
+    "wrap-up": "docs/ai/workflows/wrap-up.md",
+    "project-onboarding": "docs/ai/workflows/project-onboarding.md"
   }
 }

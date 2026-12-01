@@ -60,9 +60,11 @@ Most derived projects deleted `templates/` after bootstrap, so a brand-new gate 
 6. Write `docs/project-state/template-lineage.json`: `{"upstream": "<url>", "synced_sha": "<HEAD of $UPSTREAM>", "synced_at": "<ISO>", "previous_sha": "<old value or null>"}`.
 7. Produce the report.
 
-## Adopt mode (foreign project; dispatched by `/adopt`, ADR `0026`)
+## Adopt mode (foreign project; dispatched by `/adopt`, ADRs `0026`, `0029`)
 
-When dispatched with `MODE=adopt`, the target is an **existing Django project with NO template lineage**. The ownership model above tightens to **additive-only**:
+When dispatched with `MODE=adopt`, the target is an **existing Django project with NO template lineage**. The ownership model above tightens to **additive-only**.
+
+**Input is the onboarding report, not your own survey (ADR `0029`).** `/adopt` passes `REPORT=<path>` — the `REPORT.md` of `project-onboarding`, already checked against HEAD — with the layout survey and adaptation notes taken from it. Read the layout, stack profiles, existing instruction files, documentation roles, risks and NOT_VERIFIED zones from that report (and, when the run directory is still available, its `inventory.json`). Do not re-survey the project and do not run its code, package managers or tests; a fact the report marks NOT_VERIFIED stays NOT_VERIFIED in your report. Never edit `docs/onboarding/**` or `docs/project-state/project.json` — they belong to onboarding. No `REPORT` → STOP and report "run `project-onboarding` first".
 
 1. **Preconditions differ:** `.claude/` may be absent (normal), and `docs/project-state/template-lineage.json` MUST be absent — if it exists this is a derived project: STOP and report "use `/update-from-template`".
 2. **Template-owned becomes "new files only":** copy `.claude/**` (agents/commands/skills/rules — still skipping `output-language.md`: the language gate creates it later), `scripts/detect-env.py`, `scripts/session-start.py`, `scripts/policy/*.py`, and the gate scripts `$UPSTREAM/templates/scripts/check_*.sh` + `pull_contract.sh` → live `scripts/` (+`chmod +x`). If a same-path file exists and differs — do NOT overwrite: write the upstream version as `<name>.adopt-proposed` and add it to the merge report.
@@ -71,7 +73,7 @@ When dispatched with `MODE=adopt`, the target is an **existing Django project wi
 5. **`.env.example`:** present → propose the missing keys (`CONTRACT_REPO`/`CONTRACT_VERSION`/`CONTRACT_URL`, `GITHUB_PERSONAL_ACCESS_TOKEN`, `CONTEXT7_API_KEY`, staging vars) as a diff; absent → copy the template's.
 6. **Backend code untouched:** `apps.common` (error envelope, `HasScope`, health) is NOT auto-installed — list it as a manual follow-up pointing at `.claude/rules/serializers-permissions.md`; same for the `DefaultRouter(trailing_slash=False)` convention (`.claude/rules/architecture.md`) and the contract pin (`.claude/rules/api-docs.md`).
 7. **Finish by writing** `docs/project-state/template-lineage.json`: `{"upstream", "synced_sha", "synced_at", "previous_sha": null, "mode": "adopt"}` — this creates the lineage, so every FUTURE update goes through `/update-from-template`.
-8. **Report** gains an `Adopt` header line, the layout survey, and an `*.adopt-proposed` section listing every proposal. Everything else (PR-only, no secrets, `--dry-run`) applies unchanged.
+8. **Report** gains an `Adopt` header line (with the onboarding report path and its revision), the layout survey and adaptation notes from the onboarding report, and an `*.adopt-proposed` section listing every proposal. Everything else (PR-only, no secrets, `--dry-run`) applies unchanged.
 
 ## Report format
 
@@ -107,4 +109,4 @@ Next: open a PR (hand to docs-writer / /create-pr). Do NOT push to main.
 - If `--dry-run` was requested, do all the comparison and produce the report, but make NO file changes.
 
 > Goal: a derived project can adopt newer agents, rules, commands, skills, and gates with one command — gaining template improvements while keeping every project-specific customization intact.
-<!-- Last reviewed/updated: 2026-07-07 (batches A/D renames; v2 batch K: adopt mode) -->
+<!-- Last reviewed/updated: 2026-12-01 (P10: adopt mode takes the project-onboarding report, ADR 0029) -->
