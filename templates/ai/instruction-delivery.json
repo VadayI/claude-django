@@ -188,7 +188,7 @@
         "6275a52212648a1e7429bbc2f3cf2b902616f96f02d81e61d99698297d4a9153"
       ],
       "ownership": "template",
-      "sha256": "b1f1f6f8034a9b57a8b58dcf51b1ec760b02528b880059625565739d96543e57"
+      "sha256": "e4107169d30f2281fb3a3fa1f17ed127a1d20785b4f5bc0e6f008148c8ea72d6"
     },
     ".claude/commands/audit.md": {
       "legacy_sha256": [
@@ -580,7 +580,7 @@
     },
     "docs/ai/generated/adapters-manifest.json": {
       "ownership": "template",
-      "sha256": "5c7ca84887a58e849b27f7512bc8ddaa830bf79bfb5ab8c498bc50004802d3ff"
+      "sha256": "ab4e6781d90e3ef776b2ec94b04b5ab6b18b6f05bba0d214edebab6b33d98ea8"
     },
     "docs/ai/generated/role-packs/api-architect.md": {
       "ownership": "template",
@@ -732,7 +732,7 @@
     },
     "docs/ai/workflows/project-onboarding.md": {
       "ownership": "template",
-      "sha256": "e28a5be726e8a6c4d4352f584b32276da24f4059c35de9e0dd892f70d1554042"
+      "sha256": "0ee89fa4569c8da9590841082c1a3585ecca09d00572072e9779415310c0034f"
     },
     "docs/ai/workflows/update-from-template.md": {
       "ownership": "template",

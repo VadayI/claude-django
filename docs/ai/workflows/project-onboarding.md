@@ -84,11 +84,12 @@ Ask, without defaults, for:
    shown as they are; do not work around them. Apply runs no Git: give the user
    the printed paths to review, commit and open a PR.
 7. **Next step for a Django target.** After the user committed the onboarding
-   files (and, if they use PRs, merged them), the next step is
-   `/adopt --report docs/onboarding/REPORT.md` in a Claude Code session in the
-   target (ADR `0029`; Codex has no `/adopt` until P12). Audit-only without
-   `apply` leaves the report in the run directory: `/adopt --report <run>/report/docs/onboarding/REPORT.md`
-   works as long as the target's HEAD is still the audited revision.
+   files (and, if they use PRs, merged them), the next step is `/adopt --report
+   docs/onboarding/REPORT.md` in a Claude Code session in the target started as
+   `claude --add-dir <claude-django checkout>` (ADR `0029`; Codex has no `/adopt`
+   until P12). Audit-only without `apply` leaves the report in the run directory:
+   `/adopt --report <run>/report/docs/onboarding/REPORT.md` works as long as the
+   target's HEAD is still the audited revision.
 8. **Summary.** Reply in the user's language: the run directory, the report
    path, verdicts (inventory zones, isolation), NOT_VERIFIED items, conflicts and
    the next step. The run directory stays in the system temp directory; the user
