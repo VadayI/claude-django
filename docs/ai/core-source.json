@@ -122,7 +122,7 @@
     },
     "scripts/ai/onboarding.py": {
       "ownership": "template",
-      "sha256": "43834ea5e8f3e0e7d0436ae88918b09ecf0e66c527f465381e0a621c637bde25"
+      "sha256": "644615964821f8418e3ff29f6291944a59b7fafdf860b501d9c7d8819ff4a712"
     },
     "scripts/ai/onboarding_apply.py": {
       "ownership": "template",
@@ -255,8 +255,8 @@
   },
   "pin_status": "development",
   "schema_version": 1,
-  "source_commit": "411e3443f6b4bcd12722f0868e788dac8ca54dd7",
-  "source_manifest_digest": "f08f7435feed45499378940c7fdc59c88853fadb62ed52d8b6aaa74566f9e432",
+  "source_commit": "817c7da8b8ca5a168c31e528579d4fbafb13cd1a",
+  "source_manifest_digest": "9ca3322a13cb3f5b648570c000a26e99e8c93765f783550359ac357eca906b61",
   "source_repository": "https://github.com/VadayI/claude-api-contract.git",
   "version": "0.2.0-dev"
 }
