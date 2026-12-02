@@ -57,8 +57,8 @@ else:
 ```
 
 - `MODE_A` -> fresh scaffold (no `backend/` yet). The GitHub repo is created by **you** beforehand (ADR `0008`); Mode A links to it, it does not create it. Proceed with the Mode A flow below.
-- `MODE_B` -> resume; proceed with the Mode B flow below. **Foreign-project guard (ADR `0026`):** Mode B assumes template lineage (the backend was scaffolded by Mode A). If the probes show a backend WITHOUT the template shape (no `apps/common`, no `config/settings/` package, no `CONTRACT_VERSION` in `.env.example`) and `docs/project-state/template-lineage.json` is absent — STOP and recommend `/adopt`: PR-ing template pieces into a foreign layout produces misplaced files.
-- `MODE_AMBIGUOUS` -> STOP, ask via the runtime's question interface. Special hard guard: if `backend/manage.py` exists but `.git/` does NOT, do NOT auto-pick Mode A — stop with `BACKEND_WITHOUT_GIT, manual intervention required`. If the backend predates this config (a **foreign** project), `/adopt` is the right tool — never Mode A (ADR `0026`).
+- `MODE_B` -> resume; proceed with the Mode B flow below. **Foreign-project guard (ADR `0026`):** Mode B assumes template lineage (the backend was scaffolded by Mode A). If the probes show a backend WITHOUT the template shape (no `apps/common`, no `config/settings/` package, no `CONTRACT_VERSION` in `.env.example`) and `docs/project-state/template-lineage.json` is absent — STOP and recommend `project-onboarding`, then `/adopt --report <path>` (ADR `0029`): PR-ing template pieces into a foreign layout produces misplaced files.
+- `MODE_AMBIGUOUS` -> STOP, ask via the runtime's question interface. Special hard guard: if `backend/manage.py` exists but `.git/` does NOT, do NOT auto-pick Mode A — stop with `BACKEND_WITHOUT_GIT, manual intervention required`. If the backend predates this config (a **foreign** project), `project-onboarding` followed by `/adopt --report <path>` is the right path — never Mode A (ADRs `0026`, `0029`).
 - `NO_ENV_DETECT` -> **STOP immediately.** `.ai-runtime/env-detect.json` is absent, so the runtime is unverified and the hard preflight below cannot be evaluated. See `NO_ENV_DETECT` under *Per-flag remediation*. Do NOT proceed, do NOT fabricate the file.
 
 ## Hard preflight (refuse to start if any blocker is true)
@@ -602,4 +602,4 @@ When the current request arguments contains `--dry-run`:
 
 > Pairs with `/doctor` (mode detection / scenario classification) and `/synthesize-brief` (next step after Mode A if briefs are present in `docs/`).
 
-<!-- Last reviewed/updated: 2026-11-30 (P08c: Codex hook trust step, D19) -->
+<!-- Last reviewed/updated: 2026-12-01 (P10: foreign project → project-onboarding, then /adopt) -->

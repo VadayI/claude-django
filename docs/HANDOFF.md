@@ -1,3 +1,12 @@
+# 2026-12-01 — P10 project onboarding before /adopt
+
+Branch `feat/p10-onboarding` from `main`. Contract P10 merged 2026-12-02 (#74, `bc4a42b`); core on the integrated pin (contract `bc4a42b`). Merge of this repository — on the user's command (D01).
+
+- Workflow `project-onboarding`; `/adopt --report <path>` takes the layout survey from the onboarding report (ADR 0029); adopt delivery = the `install.sh` seed inventory via `scripts/seed_preflight.py --adopt` (family core included, so every hook finds its script).
+- This session: `docs/sessions/20261201T190019Z-claude-edaa43.md`.
+- Native Windows `-Step Test` OK (4th run, after test-fixture portability fixes). Manual acceptance 2026-12-02 on `sublix_manager_v2` (WSL, Docker Desktop) — PASS: (a) audit-only via Claude Code and Codex (target tree hash unchanged), (b) isolation positive and negative runs, (c) `/mnt` target → D17 STOP, (d) apply + `/adopt --dry-run --report` with both negatives. Still NOT_VERIFIED: native PowerShell isolation scripts, a real `/adopt`.
+- Next: merge on command (Round 2 of `MERGE-P10`); then P11.
+
 # 2026-11-29 — P08b Git lifecycle: release, one branch, template guard, 1200 lines
 
 Branch `chore/p08b-git-lifecycle` from `main`. Contract P08b merged 2026-11-30 (#72, `6af2f5a`); this branch is repinned to that integrated core. Merge of this repository — on the user's command (D01).
