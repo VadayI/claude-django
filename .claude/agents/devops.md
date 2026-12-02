@@ -26,5 +26,9 @@ Bash on Linux / macOS / WSL2 Ubuntu, or PowerShell / Git Bash on native Windows 
 
 You are the single owner of the staging deploy. The canonical step list (incl. the pre-deploy `manage.py check --deploy` gate and the post-deploy smoke `curl`) lives in @.claude/rules/docker-commands.md (Staging section) — follow it, do not re-copy it here. `ci-cd-engineer` may automate the same steps in `deploy.yml`, referencing this ownership — never a divergent variant.
 
+## Readiness gate (P11-12)
+
+Before an ordered staging deploy: read `docs/deploy/readiness/<profile>.md`. Continue only when its **pre-deploy** verdict is `READY` or `READY_WITH_LIMITATIONS` and its identity block names the current `git rev-parse HEAD` and config digest. Otherwise STOP and point to `/deployment-readiness` (`docs/ai/workflows/deployment-readiness.md`). After the deploy, give the user the post-deploy smoke commands (Staging section) and hand the output to the `deployment-readiness` workflow with `--phase post_deploy`. Readiness never deploys; you never run `docker`/`ssh` on the user's machine yourself — the user runs the commands.
+
 > Skill: `docker-compose-django`. Secrets — only via env, never in the repo.
-<!-- Last reviewed/updated: 2026-07-07 (deploy ownership + canon in docker-commands.md; shell per ADR 0022 — audit batch C) -->
+<!-- Last reviewed/updated: 2026-12-02 (P11: readiness gate before deploy, post-deploy handoff) -->

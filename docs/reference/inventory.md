@@ -16,11 +16,11 @@ Complete reference for every agent, rule, skill, command, template, MCP server, 
 | `reviewer` | Code review before PR | inherits session |
 | `security-scanner` | Security audit: authz, OWASP, secrets | fable |
 | `debugger` | Bug investigation, root-cause | opus |
-| `devops` | Docker, deploy to VPS staging, reverse-proxy | opus |
+| `devops` | Docker, deploy to VPS staging, reverse-proxy; deploys only after a pre-deploy readiness report (P11-12) | opus |
 | `ci-cd-engineer` | GitHub Actions CI on every PR | sonnet |
 | `docs-writer` | `docs/api`, OpenAPI sync, ADR, WORKLOG, PR description | sonnet |
 
-Generated adapters (api-architect, django-developer, tester, reviewer) inherit the active session model.
+Generated adapters (api-architect, django-developer, tester, reviewer, deployment-readiness, project-onboarding) inherit the active session model. `deployment-readiness` decides readiness of an exact revision/artifact/config for a saved profile and writes `docs/deploy/readiness/<profile>.md`; it never deploys (`docs/ai/readiness.md`). `project-onboarding` is the role of the foreign-project audit.
 
 ## Optional agents (11) — opt-in
 
@@ -102,6 +102,7 @@ Slash-commands that orchestrate agents over the repo / a GitHub PR (PR commands 
 - `/structure-audit [path]` — file-size & structure audit via `code-structure-auditor`: runs `scripts/check_file_size.sh`, lists files over/approaching the 1200-line limit, and proposes concrete folder-splits (package + `__init__.py` re-exports). Read-only; hand 🔴 splits to `django-refactoring-expert`.
 - `/update-from-template [url|ref] [--dry-run]` — update a project bootstrapped from `claude-django` to a newer template version via `template-sync`: overwrites only template-owned files (agents, commands, skills, rules, gate scripts), preserves project-owned ones (`CLAUDE.md` edits, `settings.json`, `docs/project-state/`, `output-language.md`, `docs/`, `backend/`), surfaces merge-by-hand files as diffs, and opens a **PR** (never pushes to `main`). See ADR `0014`.
 - `/project-onboarding` — audit a **foreign project** (not derived from this template) from this checkout: read-only inventory, controlled export, user-run Docker isolation check and `docs/onboarding/REPORT.md`; adapt only through a reviewed `apply --plan`. Never opened inside the target. Generated from `docs/ai/workflows/project-onboarding.md`; see `docs/ai/onboarding.md`.
+- `/deployment-readiness` — pre-/post-deploy readiness for a saved deployment profile in `docs/project-state/project.json`: plan for the clean exact revision, ingest the runner result you ran (or the GitHub artifact), record `check --deploy`/database/smoke output you showed as target evidence, resolve the verdict and write `docs/deploy/readiness/<profile>.md`. Never deploys. Generated from `docs/ai/workflows/deployment-readiness.md`; see `docs/ai/readiness.md`, ADRs core `0003` and `0030`.
 - `/adopt --report <path> [url|ref] [--dry-run]` — attach the config to an **existing foreign Django project** (no template lineage) after `project-onboarding`: the report's revision must be an ancestor of HEAD with only onboarding files changed since; the layout survey and adaptation notes come from the report; additive-only copy via `template-sync` adopt mode and `scripts/seed_preflight.py --adopt` (the `install.sh` seed inventory incl. the family core; existing files never overwritten — conflicts arrive as `*.adopt-proposed` + diffs), writes the lineage marker so future upgrades go through `/update-from-template`, opens a **PR**. No report → STOP. Claude Code only until P12. See ADRs `0026`, `0029`.
 - `/config-check` — thin wrapper over `/doctor`'s `claude` scope: quick audit of `.claude/settings.json`, `.mcp.json`, MCP servers (github/context7), env keys (set/unset only), and hooks.
 - `/plugins` — thin wrapper over `/doctor`'s plugin checks: reports installed vs expected plugins and prints the paste-ready `/plugin install …` block (plugin install is a manual UI step the agent can't run).

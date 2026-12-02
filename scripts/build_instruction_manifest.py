@@ -31,6 +31,7 @@ def render(root: Path) -> str:
     names = {"AGENTS.md", ADAPTERS, "scripts/install_ai.py", "scripts/instruction_delivery.py",
              "scripts/build_instruction_manifest.py", "scripts/seed_preflight.py", "templates/ai/launcher-delivery.json",
              "templates/ai/checks/django.json", "templates/ai/checks/django-backend.json",
+             "templates/ai/readiness-bindings.json",
              "scripts/ai/backend_prereq.py", "scripts/ai/backend_fixture.py", "scripts/ai/backend_server.py",
              "scripts/ai/backend_policy.py",
              "scripts/ai/delivery_selftest.py",
