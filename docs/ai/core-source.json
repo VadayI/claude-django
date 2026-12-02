@@ -255,8 +255,8 @@
   },
   "pin_status": "development",
   "schema_version": 1,
-  "source_commit": "c823f4c808e49d00a0680ebc829e4e72af8a134b",
-  "source_manifest_digest": "03091603e0f5603685405d4987c821f25160a38ee3478113f9b937dbb5e97c41",
+  "source_commit": "dd69a7bbc3ecc00d78b355a30e2ccc36fce0a870",
+  "source_manifest_digest": "2aedccf722e51129ffe0d231a2319699576c0b2111b2555edf00bb04d06f4f2e",
   "source_repository": "https://github.com/VadayI/claude-api-contract.git",
   "version": "0.2.0-dev"
 }
