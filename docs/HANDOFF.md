@@ -1,6 +1,6 @@
 # 2026-12-01 — P10 project onboarding before /adopt
 
-Branch `feat/p10-onboarding` from `main`. Core on a development pin (contract `dd69a7b`); repin to the integrated core after the contract merge. Merge of this repository — on the user's command (D01).
+Branch `feat/p10-onboarding` from `main`. Contract P10 merged 2026-12-02 (#74, `bc4a42b`); core on the integrated pin (contract `bc4a42b`). Merge of this repository — on the user's command (D01).
 
 - Workflow `project-onboarding`; `/adopt --report <path>` takes the layout survey from the onboarding report (ADR 0029); adopt delivery = the `install.sh` seed inventory via `scripts/seed_preflight.py --adopt` (family core included, so every hook finds its script).
 - This session: `docs/sessions/20261201T190019Z-claude-edaa43.md`.
