@@ -2,7 +2,9 @@
 
 import base64
 import json
+import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import tempfile
@@ -617,6 +619,140 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(custom.read_text(encoding="utf-8"), '{"custom": true}\n')
             self.assertEqual([path.relative_to(target).as_posix() for path in target.rglob("*") if path.is_file()],
                              [".claude/settings.json"])
+
+
+HOOK_SCRIPT = re.compile(r"(?:\$CLAUDE_PROJECT_DIR|\$\(git rev-parse --show-toplevel\))/([\w./-]+)")
+
+
+def hook_scripts() -> set[str]:
+    """Return every project script named by a Claude or Codex hook command.
+
+    No arguments. Returns: Root-relative script paths. Reads the reviewed
+    ``.claude/settings.json`` and ``.codex/hooks.json`` only; no writes.
+    """
+    found = set()
+    for name in (".claude/settings.json", ".codex/hooks.json"):
+        found.update(HOOK_SCRIPT.findall((ROOT / name).read_text(encoding="utf-8")))
+    return found
+
+
+def foreign_project(directory: str) -> Path:
+    """Create a minimal foreign Django project with its own merge-by-hand files.
+
+    Args: directory is a temporary directory. Returns: The project root.
+    Side effects: Writes a few small files under directory; no Git/DB/network.
+    """
+    target = Path(directory) / "foreign"
+    for name, text in {"manage.py": "import os\n", "ManagerV2/settings.py": "DEBUG = False\n",
+                       "Makefile": "own:\n\techo own\n", ".gitignore": "*.pyc\n"}.items():
+        path = target / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    return target
+
+
+def tree(target: Path) -> dict[str, bytes]:
+    """Map every file under target to its bytes (no writes)."""
+    return {path.relative_to(target).as_posix(): path.read_bytes() for path in target.rglob("*") if path.is_file()}
+
+
+class AdoptDeliveryTests(unittest.TestCase):
+    """/adopt attaches the full seed inventory to a foreign project, additively."""
+
+    def test_adopt_plan_is_additive_and_skips_bootstrap_scaffolding(self):
+        """Existing files become proposals; scaffolding stays out; gates go live.
+
+        No arguments/return. Plans against a temporary foreign project; no
+        writes, DB or network.
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            target = foreign_project(directory)
+            planned = seed_preflight.adopt_plan(ROOT, target)
+            self.assertEqual(sorted(planned["proposals"]), [".gitignore.adopt-proposed", "Makefile.adopt-proposed"])
+            self.assertEqual(planned["blocked"], [])
+            writes = planned["writes"]
+            self.assertFalse({"manage.py", "Makefile", ".gitignore", seed_preflight.RECEIPT} & set(writes))
+            self.assertFalse([name for name in writes
+                              if name.startswith("templates/") and not name.startswith("templates/ai/")])
+            for gate in ("check_nul_bytes.sh", "check_file_size.sh", "pull_contract.sh"):
+                self.assertEqual(writes[f"scripts/{gate}"],
+                                 (ROOT / "templates/scripts" / gate).read_text(encoding="utf-8"))
+
+    def test_adopt_plan_delivers_every_hook_script_and_the_core(self):
+        """Every hook command finds its script; the core arrives with its receipt.
+
+        No arguments/return. Plans against a temporary foreign project; no
+        writes, DB or network. A missing hook target would make fail-closed
+        hooks block every tool call in the adopted project.
+        """
+        core = json.loads((ROOT / "docs/ai/core-source.json").read_text(encoding="utf-8"))["files"]
+        with tempfile.TemporaryDirectory() as directory:
+            writes = seed_preflight.adopt_plan(ROOT, foreign_project(directory))["writes"]
+        scripts = hook_scripts()
+        self.assertIn("scripts/ai/workdir.py", scripts)
+        self.assertIn("scripts/ai/template_guard.py", scripts)
+        self.assertEqual(sorted(scripts - set(writes)), [])
+        self.assertEqual(sorted(set(core) - set(writes)), [])
+        self.assertIn("docs/ai/core-source.json", writes)
+        self.assertIn(".codex/hooks.json", writes)
+        self.assertIn(".githooks/pre-commit", writes)
+
+    def test_adopt_apply_keeps_project_bytes_and_passes_target_checks(self):
+        """Apply writes new files only and leaves a checkable derived layout.
+
+        No arguments/return. Runs the local CLI and the delivered checks in a
+        temporary foreign project; no Git/DB/network.
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            target = foreign_project(directory)
+            before = tree(target)
+            result = subprocess.run([sys.executable, str(ROOT / "scripts/seed_preflight.py"), "--target",
+                                     str(target), "--adopt", "--apply"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            after = tree(target)
+            self.assertEqual({name: after[name] for name in before}, before)
+            self.assertEqual(after["Makefile.adopt-proposed"], (ROOT / "templates/Makefile").read_bytes())
+            for argv in (["scripts/ai/core_sync.py", "--check"], ["scripts/ai/generate_adapters.py", "--check"],
+                         ["scripts/ai/hook_check.py", "--root", ".", "settings"],
+                         ["scripts/ai/hook_check.py", "--root", ".", "codex"]):
+                with self.subTest(check=argv[0]):
+                    run = subprocess.run([sys.executable, *argv], cwd=target, capture_output=True, text=True)
+                    self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+            if os.name == "posix":
+                self.assertTrue(os.access(target / ".githooks/pre-commit", os.X_OK))
+                self.assertTrue(os.access(target / "scripts/check_file_size.sh", os.X_OK))
+
+    def test_adopt_existing_proposal_blocks_every_write(self):
+        """An existing ``*.adopt-proposed`` stops the plan before any write.
+
+        No arguments/return. Runs the local CLI in a temporary foreign project;
+        no Git/DB/network.
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            target = foreign_project(directory)
+            (target / "Makefile.adopt-proposed").write_text("earlier\n", encoding="utf-8")
+            before = tree(target)
+            result = subprocess.run([sys.executable, str(ROOT / "scripts/seed_preflight.py"), "--target",
+                                     str(target), "--adopt", "--apply"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["blocked"], ["Makefile.adopt-proposed"])
+            self.assertEqual(tree(target), before)
+
+    def test_adopt_refuses_a_template_derived_project(self):
+        """A project with template lineage goes through /update-from-template.
+
+        No arguments/return. Runs the local CLI in a temporary project; no
+        Git/DB/network.
+        """
+        with tempfile.TemporaryDirectory() as directory:
+            target = foreign_project(directory)
+            lineage = target / "docs/project-state/template-lineage.json"
+            lineage.parent.mkdir(parents=True)
+            lineage.write_text("{}\n", encoding="utf-8")
+            result = subprocess.run([sys.executable, str(ROOT / "scripts/seed_preflight.py"), "--target",
+                                     str(target), "--adopt"], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("update-from-template", result.stderr)
 
 
 if __name__ == "__main__":

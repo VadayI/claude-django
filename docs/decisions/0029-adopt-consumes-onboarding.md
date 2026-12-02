@@ -47,6 +47,12 @@ P10 додав у ядро сімейства процедуру `project-onboar
 5. **D17:** ціль на `/mnt/*` без `ALLOW_MNT_SESSION=1` → STOP (те саме правило, що в
    `onboarding.py apply`).
 6. Без змін: адитивність, `*.adopt-proposed`, lineage `mode: adopt`, PR-only, `--dry-run`.
+   Набір файлів adopt (уточнення 2026-12-02, приймання P10 (d)) — той самий явний інвентар, що
+   й у `install.sh`, через `scripts/seed_preflight.py --adopt`: ядро з квитанцією
+   `docs/ai/core-source.json`, адаптери, launchers, Git-хуки, policy-хуки і скрипти воріт.
+   Ручний список adopt mode не містив `scripts/ai/*`, хоча хуки `settings.json` і
+   `.codex/hooks.json` їх викликають; fail-closed хуки в адоптованому проєкті блокували б кожен
+   інструмент. Риштування `/bootstrap` у `templates/` (крім `templates/ai/`) не копіюється.
 7. `/doctor` (`foreign-django`), `/bootstrap` (guard Mode B), `docs/ai/rules/workflow.md`,
    README і `docs/reference/inventory.md` вказують на onboarding перед adopt.
 

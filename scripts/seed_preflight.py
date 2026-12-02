@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ai"))
 from core_paths import contained, digest
@@ -13,6 +14,9 @@ from schema import load_json
 
 MANIFEST = "templates/ai/seed-inputs.json"
 RECEIPT = "docs/ai/seed-source.json"
+LINEAGE = "docs/project-state/template-lineage.json"
+ADOPT_SUFFIX = ".adopt-proposed"
+ADOPT_GATES = "templates/scripts/"
 LEGACY_HASHES = {
     "Makefile": {"8dfd7e4a41e5638244d8084df3287f2181252c562acd6cd705d379f937de2e3e"},
     "scripts/install.sh": {
@@ -103,11 +107,87 @@ def conflicts(source: Path, target: Path) -> list[str]:
     return plan(source, target)[1]
 
 
+def adopt_plan(source: Path, target: Path) -> dict[str, object]:
+    """Plan an additive-only attach of the seed inventory to a foreign project.
+
+    Args: source is the reviewed template root; target is the foreign project
+        root (no template lineage).
+    Returns: ``writes`` (absent path -> text), ``proposals`` (``<name>.adopt-proposed``
+        -> upstream text for every existing path that differs), ``unchanged``
+        (identical paths) and ``blocked`` (proposal paths that already exist).
+    Raises: ValueError for a template-derived target, unsafe paths or source
+        drift; filesystem errors propagate.
+    Side effects: Reads the source and the target and creates one empty
+        temporary directory; never writes to the target, no DB or network.
+    Business rule: The inventory is the one ``install.sh`` seeds (core with its
+        receipt, instruction adapters, launchers, Git hooks, policy hooks), so
+        every hook command finds its script. ``/bootstrap`` scaffolding under
+        ``templates/`` stays out (``templates/ai/`` is core data); gate scripts
+        from ``templates/scripts/`` go to live ``scripts/`` and replace the
+        maintainer delegators of the same name. The seed receipt is
+        not written: an adopted project is updated through its lineage.
+    """
+    source, target = target_root(source), target_root(target)
+    if contained(target, LINEAGE).exists():
+        raise ValueError(f"Template-derived project ({LINEAGE}); use /update-from-template")
+    # Pełny plan dla pustego katalogu = komplet plików i pokwitowań świeżej instalacji.
+    with tempfile.TemporaryDirectory(prefix="adopt-plan-") as empty:
+        incoming, _ = plan(source, Path(empty))
+    selected: dict[str, str] = {}
+    gates: dict[str, str] = {}
+    for name, text in incoming.items():
+        if name == RECEIPT:
+            continue
+        if name.startswith(ADOPT_GATES) and name.endswith(".sh"):
+            gates["scripts/" + name[len(ADOPT_GATES):]] = text
+        elif not name.startswith("templates/") or name.startswith("templates/ai/"):
+            selected[name] = text
+    # Kanoniczne skrypty bramek wygrywają z delegatorami szablonu (te wołają templates/scripts/).
+    selected.update(gates)
+    writes: dict[str, str] = {}
+    proposals: dict[str, str] = {}
+    unchanged: list[str] = []
+    blocked: list[str] = []
+    for name in sorted(selected):
+        text = selected[name]
+        destination = contained(target, name)
+        if not destination.exists():
+            writes[name] = text
+        elif destination.is_file() and destination.read_bytes() == text.encode("utf-8"):
+            unchanged.append(name)
+        elif contained(target, name + ADOPT_SUFFIX).exists():
+            blocked.append(name + ADOPT_SUFFIX)
+        else:
+            proposals[name + ADOPT_SUFFIX] = text
+    return {"writes": writes, "proposals": proposals, "unchanged": unchanged, "blocked": blocked}
+
+
+def apply_adopt(target: Path, planned: dict[str, object]) -> None:
+    """Write an adopt plan as new files only.
+
+    Args: target is the foreign project root; planned comes from adopt_plan.
+    Side effects: Creates the planned files (LF, UTF-8); ``.sh`` files and
+        ``.githooks/*`` become executable. An existing path raises
+        FileExistsError, so nothing already present is ever overwritten.
+    """
+    files = {**planned["writes"], **planned["proposals"]}
+    for name, text in files.items():
+        path = contained(target, name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # Tryb "x": plik powstaje tylko wtedy, gdy go jeszcze nie ma.
+        with open(path, "x", encoding="utf-8", newline="\n") as handle:
+            handle.write(text)
+        if name in planned["writes"] and (name.endswith(".sh") or name.startswith(".githooks/")):
+            path.chmod(0o755)
+
+
 def main() -> int:
     """Preview/apply one explicit seed plan, failing before writes on conflicts.
 
-    Args: CLI --target names the target; --apply enables planned file writes.
-    Returns: 0 safe/applied, 1 conflicts, 2 invalid input/filesystem.
+    Args: CLI --target names the target; --apply enables planned file writes;
+        --adopt switches to the additive-only foreign-project plan (/adopt).
+    Returns: 0 safe/applied, 1 conflicts (adopt: an existing proposal path),
+        2 invalid input/filesystem (adopt: also a template-derived target).
     Side effects: Apply writes only fully preflighted files; no DB/network or
         secret reads. Active workflows, memory, language and .env are untouched.
     Errors are sanitized to paths; differing contents are never printed.
@@ -115,9 +195,19 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--target", required=True, type=Path)
     parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--adopt", action="store_true",
+                        help="additive-only attach to a foreign project (/adopt): new files and *.adopt-proposed")
     args = parser.parse_args()
     try:
         target = target_root(args.target)
+        if args.adopt:
+            planned = adopt_plan(Path(__file__).resolve().parents[1], target)
+            print(json.dumps({key: sorted(value) for key, value in planned.items()}))
+            if planned["blocked"]:
+                return 1
+            if args.apply:
+                apply_adopt(target, planned)
+            return 0
         pending, found = plan(Path(__file__).resolve().parents[1], target)
         print(json.dumps({"writes": sorted(pending), "conflicts": found}))
         if found:
