@@ -450,4 +450,7 @@ choice (`scripts/ci_mode.py`) and owned Git hooks are delivered; a hosted run of
 the derived backend catalog passed 13/13 on a representative fixture (2026-09-24).
 P07 shared project state and the P08 Git lifecycle CLI
 (`scripts/ai/git_lifecycle.py`, docs/ai/git-lifecycle.md) are delivered; P12 full
-role migration remains pending; delivery alone does not establish deployment readiness.
+role migration remains pending; delivery alone does not establish deployment readiness —
+that is the P11 `deployment-readiness` workflow (`docs/ai/readiness.md`, ADR `0030`):
+`devops` deploys to staging only after a pre-deploy `READY`/`READY_WITH_LIMITATIONS`
+report in `docs/deploy/readiness/<profile>.md` for the same revision and config.

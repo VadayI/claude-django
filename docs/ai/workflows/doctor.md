@@ -93,7 +93,7 @@ Optional request arguments (`ARGS`): a scope to limit the audit — `system`, `c
    - `fresh` → "Run `/bootstrap` to scaffold the Django project."
    - `foreign-django` → "Run `project-onboarding` for this project from a checkout with the family core (adapt, then commit the report), then `/adopt --report docs/onboarding/REPORT.md`."
    - `existing-incomplete` → "Run `/bootstrap` — Mode B will PR each missing piece."
-   - `active` → "Run `/preflight` to verify build inputs, then start a feature."
+   - `active` → "Run `/preflight` to verify build inputs, then start a feature." Before a staging deploy: "Run `/deployment-readiness` for the saved profile; `devops` deploys only after a pre-deploy READY/READY_WITH_LIMITATIONS report (`docs/ai/readiness.md`)."
 
    Optional second-line hint if `docs/` exists but `docs/PROJECT.md` is missing: "Also consider `/synthesize-brief`." 
 
@@ -104,4 +104,4 @@ Optional request arguments (`ARGS`): a scope to limit the audit — `system`, `c
 - Do not edit application source code here — environment/config only.
 - Honor the project rule that the `D:` drive is unreliable for git; do git operations manually on Windows when relevant.
 
-<!-- Last reviewed/updated: 2026-12-01 (P10: foreign-django → project-onboarding, then /adopt --report) -->
+<!-- Last reviewed/updated: 2026-12-02 (P11: deployment-readiness before a staging deploy) -->

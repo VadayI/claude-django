@@ -12,7 +12,9 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness"
+      ],
       "dependencies": [
         "serializers-permissions",
         "verification"
@@ -99,7 +101,10 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness",
+        "project-onboarding"
+      ],
       "dependencies": [],
       "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
       "legacy_path": ".claude/rules/docker-commands.md"
@@ -114,7 +119,10 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness",
+        "project-onboarding"
+      ],
       "dependencies": [],
       "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
       "legacy_path": ".claude/rules/environment.md"
@@ -129,7 +137,10 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness",
+        "project-onboarding"
+      ],
       "dependencies": [],
       "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
       "legacy_path": ".claude/rules/git-operations.md"
@@ -162,7 +173,9 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness"
+      ],
       "dependencies": [],
       "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
       "legacy_path": ".claude/rules/mcp-stack.md"
@@ -195,7 +208,9 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness"
+      ],
       "dependencies": [],
       "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
       "legacy_path": ".claude/rules/no-stubs.md"
@@ -210,7 +225,10 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness",
+        "project-onboarding"
+      ],
       "dependencies": [],
       "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit."
     },
@@ -224,7 +242,9 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness"
+      ],
       "dependencies": [
         "project-maturity"
       ],
@@ -241,7 +261,9 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness"
+      ],
       "dependencies": [
         "no-stubs",
         "preflight",
@@ -262,7 +284,9 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness"
+      ],
       "dependencies": [
         "api-docs",
         "testing"
@@ -295,7 +319,9 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness"
+      ],
       "dependencies": [
         "no-stubs"
       ],
@@ -312,7 +338,9 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness"
+      ],
       "dependencies": [
         "tdd"
       ],
@@ -347,7 +375,9 @@
         "tester",
         "reviewer"
       ],
-      "declared_consumers": [],
+      "declared_consumers": [
+        "deployment-readiness"
+      ],
       "dependencies": [
         "api-docs"
       ],
@@ -483,6 +513,39 @@
       ],
       "delivery": "role-pack",
       "read_only": true
+    },
+    "deployment-readiness": {
+      "path": "docs/ai/roles/deployment-readiness.md",
+      "rules": [
+        "api-docs",
+        "docker-commands",
+        "environment",
+        "git-operations",
+        "mcp-stack",
+        "no-stubs",
+        "output-language",
+        "preflight",
+        "project-maturity",
+        "serializers-permissions",
+        "tdd",
+        "testing",
+        "verification"
+      ],
+      "delivery": "role-pack",
+      "read_only": false,
+      "reason": "P11 (D04): readiness evidence and report; writes only .ai-runtime/readiness, docs/deploy and project.json after consent."
+    },
+    "project-onboarding": {
+      "path": "docs/ai/roles/project-onboarding.md",
+      "rules": [
+        "docker-commands",
+        "environment",
+        "git-operations",
+        "output-language"
+      ],
+      "delivery": "role-pack",
+      "read_only": false,
+      "reason": "P11 Q2 (D04): role for the P10 project-onboarding workflow; writes only the run directory and the reviewed apply plan."
     }
   },
   "workflows": {
@@ -493,6 +556,7 @@
     "update-from-template": "docs/ai/workflows/update-from-template.md",
     "verify": "docs/ai/workflows/verify.md",
     "wrap-up": "docs/ai/workflows/wrap-up.md",
-    "project-onboarding": "docs/ai/workflows/project-onboarding.md"
+    "project-onboarding": "docs/ai/workflows/project-onboarding.md",
+    "deployment-readiness": "docs/ai/workflows/deployment-readiness.md"
   }
 }

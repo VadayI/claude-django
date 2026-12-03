@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "kind": "django",
+  "bindings": {
+    "contract_integrity": {
+      "catalog": "templates/ai/checks/django-backend.json",
+      "checks": ["django.backend-drift", "django.core-receipt", "django.adapter-drift", "django.instruction-manifest"]
+    },
+    "django_conformance": {
+      "catalog": "templates/ai/checks/django-backend.json",
+      "checks": ["django.backend-conformance"]
+    },
+    "django_permissions": {
+      "catalog": "templates/ai/checks/django-backend.json",
+      "checks": ["django.backend-pytest", "django.backend-policy"]
+    },
+    "full_profile": {
+      "catalog": "templates/ai/checks/django-backend.json",
+      "checks": ["django.core-receipt", "django.delivery-unittest", "django.adapter-drift",
+                 "django.instruction-manifest", "django.backend-nul", "django.backend-ruff",
+                 "django.backend-stubs", "django.backend-conformance", "django.backend-drift",
+                 "django.backend-readmes", "django.backend-filesize", "django.backend-pytest",
+                 "django.backend-policy"]
+    }
+  }
+}
