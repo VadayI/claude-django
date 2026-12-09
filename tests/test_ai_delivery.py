@@ -237,6 +237,37 @@ class DeliveryTests(unittest.TestCase):
         self.assertIn(catalog_path, instruction["files"])
         self.assertNotIn(catalog_path, seed["files"])
 
+    def test_readiness_bindings_match_the_backend_catalog(self):
+        """Validate the stack readiness bindings (P11-8) and their delivery.
+
+        No arguments or return value. Reads the bindings, the readiness catalog
+        and the backend check catalog; no writes, subprocesses, DB or network.
+        An unknown check ID or a rule without runner proof must fail.
+        """
+        sys.path.insert(0, str(ROOT / "scripts/ai"))
+        import readiness_evidence
+        path = ROOT / "templates/ai/readiness-bindings.json"
+        loaded = readiness_evidence.load_bindings(path, ROOT, "django")
+        self.assertEqual(set(loaded["catalogs"]), {"templates/ai/checks/django-backend.json"})
+        self.assertEqual(sorted(loaded["bindings"]), ["contract_integrity", "django_conformance",
+                                                      "django_permissions", "full_profile"])
+        backend = json.loads((ROOT / "templates/ai/checks/django-backend.json").read_text(encoding="utf-8"))
+        self.assertEqual(set(loaded["bindings"]["full_profile"]["checks"]), {item["id"] for item in backend["checks"]})
+        document = json.loads(path.read_text(encoding="utf-8"))
+        with tempfile.TemporaryDirectory() as temporary:
+            for change in ({"django_permissions": {"catalog": "templates/ai/checks/django-backend.json",
+                                                   "checks": ["django.unknown"]}},
+                           {"django_check_deploy": {"catalog": "templates/ai/checks/django-backend.json",
+                                                    "checks": ["django.backend-pytest"]}}):
+                broken = Path(temporary) / "bindings.json"
+                broken.write_text(json.dumps(document | {"bindings": document["bindings"] | change}), encoding="utf-8")
+                with self.subTest(change=sorted(change)), self.assertRaises(ValueError):
+                    readiness_evidence.load_bindings(broken, ROOT, "django")
+        instruction = json.loads((ROOT / "templates/ai/instruction-delivery.json").read_text(encoding="utf-8"))
+        for name in ("templates/ai/readiness-bindings.json", "docs/ai/workflows/deployment-readiness.md",
+                     "docs/ai/roles/deployment-readiness.md", "docs/ai/roles/project-onboarding.md"):
+            self.assertIn(name, instruction["files"])
+
     def test_fresh_repeat_and_autonomous_check(self):
         """Deliver to Unicode paths and check without source access or DB/network.
 

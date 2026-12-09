@@ -150,5 +150,6 @@ Activate only when the task calls for it; they are not part of the default pipel
 | User-facing guides (admin + API consumer) | `guide-writer` | Documentation phase when surface changed; on demand via `/guides` |
 | File-size audit (>1200 lines) + folder-split plan | `code-structure-auditor` | standalone, read-only; on demand via `/structure-audit` |
 | Sync a derived project's config to a newer template version | `template-sync` | standalone; on demand via `/update-from-template` (PR-only) |
+| Deployment readiness of an exact revision/config before and after a staging deploy | `deployment-readiness` | before `devops` deploys (pre-deploy verdict READY/RWL required) and after it (post-deploy smoke); on demand via `/deployment-readiness`; never deploys |
 | Complex domain modeling (DDD-lite) | `domain-architect` | after `ba`, before `api-architect` |
-<!-- Last reviewed/updated: 2026-12-01 (P10: project-onboarding before /adopt) -->
+<!-- Last reviewed/updated: 2026-12-02 (P11: deployment-readiness before and after a staging deploy) -->

@@ -5,6 +5,10 @@
       "ownership": "template",
       "sha256": "5776ad75ca1ee02537d25e0c3f9f3a7032b2eeea1eb0e209b7dac3ecdfa9cf7c"
     },
+    ".agents/skills/deployment-readiness/SKILL.md": {
+      "ownership": "template",
+      "sha256": "c7027817e3bdd6bc324bb90bcd206e2bcdf5ed9b66bc0d6bcbc260b7a2cbfa82"
+    },
     ".agents/skills/doctor/SKILL.md": {
       "ownership": "template",
       "sha256": "e900a83dc20b53e49a0422f775a58ef8a11fd129032c3da50ccd6f455ca5557b"
@@ -92,6 +96,10 @@
       "ownership": "template",
       "sha256": "cb9f245bb6463cfebd0d2ccdacb860149a3259832783e43a5b9584bd1a40b249"
     },
+    ".claude/agents/deployment-readiness.md": {
+      "ownership": "template",
+      "sha256": "6fe480d0427fc137cf1d44b8bc2d1a0dbb177112934dfe7b6dcfff3a305e9f46"
+    },
     ".claude/agents/devil.md": {
       "legacy_sha256": [
         "dfd716c99d4a9a2352ce5e6323e6c8c398c07bac94dae2db2b4777ba707a0040"
@@ -104,7 +112,7 @@
         "396053b35eb68d83d575077090cb2039450dddf39bd3787b2a63238221d4f928"
       ],
       "ownership": "template",
-      "sha256": "52884d872760a36908d10fbf716f70479b8fd4ad804bdf67572d26d48ba06616"
+      "sha256": "ccbaa73e988bcdcc445acc61bc274b0b7d0f2811948810729158d748df27931c"
     },
     ".claude/agents/django-developer.md": {
       "legacy_sha256": [
@@ -147,6 +155,10 @@
       ],
       "ownership": "template",
       "sha256": "f5d14affa4ae6b68c988d60c3ce838ae8acaef11de8d1dfd6418d90a3250d741"
+    },
+    ".claude/agents/project-onboarding.md": {
+      "ownership": "template",
+      "sha256": "d9498f794b38ecba850c65c7924af56f1a1035040b0088975f13cbf185fbc70b"
     },
     ".claude/agents/qa.md": {
       "legacy_sha256": [
@@ -217,6 +229,10 @@
       ],
       "ownership": "template",
       "sha256": "78b8332fa3a8eb63060644b076cf17441269e8105670d0d395c2cf0ff84a428a"
+    },
+    ".claude/commands/deployment-readiness.md": {
+      "ownership": "template",
+      "sha256": "95a592ee796345f2437d17abf5b1f4c5662c27a0a1c426b45a28e3a7d801d941"
     },
     ".claude/commands/doctor.md": {
       "legacy_sha256": [
@@ -534,9 +550,17 @@
       "ownership": "template",
       "sha256": "8a1e69a07fcfe25f1262c494e2c4b739996c0909b2bcc054bc756295c7c1d833"
     },
+    ".codex/agents/deployment-readiness.toml": {
+      "ownership": "template",
+      "sha256": "5324b9c01b4b229ec8b4f6f1595d83b807402ceac03a75cf57d816780669de1e"
+    },
     ".codex/agents/django-developer.toml": {
       "ownership": "template",
       "sha256": "e25c8ffc0af76d205b58bc7765439e9a3ef89846b229bfe82cdd88eeba75a9fe"
+    },
+    ".codex/agents/project-onboarding.toml": {
+      "ownership": "template",
+      "sha256": "34108e2f862b310b0d8d68207dcd98afecf71080b0e47b3b61cea9afd74d6b4c"
     },
     ".codex/agents/reviewer.toml": {
       "ownership": "template",
@@ -576,27 +600,35 @@
     },
     "docs/ai/catalog.json": {
       "ownership": "template",
-      "sha256": "740a18bae33f813ebe291e2c7e74cf943d275b6815a6232edd86234da63120ba"
+      "sha256": "328c06f8a51c8296296480c9c67c4f3c0da03eb90f2c2c2b8164ae809dd2eb17"
     },
     "docs/ai/generated/adapters-manifest.json": {
       "ownership": "template",
-      "sha256": "ab4e6781d90e3ef776b2ec94b04b5ab6b18b6f05bba0d214edebab6b33d98ea8"
+      "sha256": "68ff35771e6785ac7389e0a9b2ad94611181a58f45f95e50e6e0217e9717f1b4"
     },
     "docs/ai/generated/role-packs/api-architect.md": {
       "ownership": "template",
-      "sha256": "0064d7021f4deec4abbd4d4878011aefb62d700a4f3716187774a015eef009c3"
+      "sha256": "d897e057aacd8ba88b112c523f4d0c162c376ae41cbb88b1aee1a92e42b1172c"
+    },
+    "docs/ai/generated/role-packs/deployment-readiness.md": {
+      "ownership": "template",
+      "sha256": "b0a5565d734acdae0f3eeb79112ef4534509298fd1affdb8bd2cf27dfaada3a1"
     },
     "docs/ai/generated/role-packs/django-developer.md": {
       "ownership": "template",
-      "sha256": "181214fa7bb5cac7952a1adf7214d5837edcb79aae652238425c59a008680090"
+      "sha256": "714223cd6edcdb172bfbbd010c740c05156ae3ce5856761ae886a2e0e4e6d570"
+    },
+    "docs/ai/generated/role-packs/project-onboarding.md": {
+      "ownership": "template",
+      "sha256": "56eb286117cfa576fc61d38ead51a7f3c1c763cbc03994446d468e4ecbc0aed3"
     },
     "docs/ai/generated/role-packs/reviewer.md": {
       "ownership": "template",
-      "sha256": "338dc6070ad88e60733f0f357cd30cc43b04e8d743cf2576279e65bd621b3422"
+      "sha256": "abcbe006ccc52b6bcf71649dcb306e4c4b0369349cff809b20c1fc0c9aa77c56"
     },
     "docs/ai/generated/role-packs/tester.md": {
       "ownership": "template",
-      "sha256": "ba863a348bb645063fb132a08126aace9957345fa91150a07ec3df4f688c1f94"
+      "sha256": "4b1ada6e2e5544378a8753ba2437063e6657e6be3ae20bb682edc560b64820a0"
     },
     "docs/ai/legacy-inventory.json": {
       "ownership": "template",
@@ -614,9 +646,17 @@
       "ownership": "template",
       "sha256": "aebddcbfccdd1391ac52c99988c1b8cd33ea8275377e16126bdad18a51e70bec"
     },
+    "docs/ai/roles/deployment-readiness.md": {
+      "ownership": "template",
+      "sha256": "aa8b245581cbb81372c4e692c6e5e40514c5e3c88a1d1eda80488950deb56b50"
+    },
     "docs/ai/roles/django-developer.md": {
       "ownership": "template",
       "sha256": "e5c0361bf84753a1baa3876e2f073cccb04cba220fbfcb47f1d126cdbbda8886"
+    },
+    "docs/ai/roles/project-onboarding.md": {
+      "ownership": "template",
+      "sha256": "457fc2b0eb807ba8bfc6d5eeb1ccaee5a9a3ccf63c2ce8b4df2d7f8ed35ffad2"
     },
     "docs/ai/roles/reviewer.md": {
       "ownership": "template",
@@ -648,7 +688,7 @@
     },
     "docs/ai/rules/docker-commands.md": {
       "ownership": "template",
-      "sha256": "ccfba470a8b8641057d9b0fd661144f2a1cba581279a45713b6a1b4fdfe056c4"
+      "sha256": "01978912356426b81937fc06c7e492d7c7f69d6e034c737bca61d250fc897eb4"
     },
     "docs/ai/rules/environment.md": {
       "ownership": "template",
@@ -712,15 +752,19 @@
     },
     "docs/ai/rules/workflow.md": {
       "ownership": "template",
-      "sha256": "9efde39f57c7fd3e954d65a4262dfdbcea0ddd2a76b343f9dc4c7cdcb07554f0"
+      "sha256": "ff9e090992505f047ef75a91162f6dfd085962f615ae97db9c120eb3fcf77995"
     },
     "docs/ai/workflows/bootstrap.md": {
       "ownership": "template",
       "sha256": "c1c7b6b9d41712b3d27c744762967c08ae13798a2049085ffb57be0c4df20798"
     },
+    "docs/ai/workflows/deployment-readiness.md": {
+      "ownership": "template",
+      "sha256": "8382514ba4ff891d9c8220220c4b49631eec37353eb4677e6c3fcf5aef87bec5"
+    },
     "docs/ai/workflows/doctor.md": {
       "ownership": "template",
-      "sha256": "e7b93c5f5165ec6fa6cc5c7fc893c0933cdac78a94007ed4ca880aabec4ce784"
+      "sha256": "a403952fc34dc6a577e4fb04ea33c0e2b1012b2aff0aab5049c707892d332d34"
     },
     "docs/ai/workflows/handoff.md": {
       "ownership": "template",
@@ -728,7 +772,7 @@
     },
     "docs/ai/workflows/orchestrate.md": {
       "ownership": "template",
-      "sha256": "576660c2f3ad7c3401e169c35ba47b141ab1b4c152463d2c4c457998af99591d"
+      "sha256": "c7aee785a4680c8f71e002abfc2cdd1b9e8bbe183a133c2a8157e3165c09648b"
     },
     "docs/ai/workflows/project-onboarding.md": {
       "ownership": "template",
@@ -780,7 +824,7 @@
     },
     "scripts/build_instruction_manifest.py": {
       "ownership": "template",
-      "sha256": "fca0e434ddfcd2a0044aa76d5e92f5433af6a093e0ce54f62638e08df01a354d"
+      "sha256": "59bd8bf4f6f9204dd478848e171d81a3183df49a8cc7264e5fb77d28f6a568b3"
     },
     "scripts/install_ai.py": {
       "legacy_sha256": [
@@ -808,6 +852,10 @@
     "templates/ai/launcher-delivery.json": {
       "ownership": "template",
       "sha256": "7d0e7b2560e2aa8407b4aa02e609e98c80a670b212ace6a280b865467432ff5a"
+    },
+    "templates/ai/readiness-bindings.json": {
+      "ownership": "template",
+      "sha256": "fe0cc3d7241a8646132316385555e0ba4545c1a8b9902216a984b10f6d4abc37"
     },
     "templates/ai/seed-inputs.json": {
       "ownership": "template",

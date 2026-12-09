@@ -1,3 +1,13 @@
+# 2026-12-02 — P11 deployment-readiness before a staging deploy
+
+Branch `feat/p11-readiness` from `main`. Contract P11 merged 2026-12-04 (#75, `511a8cb`); core on the integrated pin (contract `511a8cb`). Merge of this repository — on the user's command (D01).
+
+- Workflow `deployment-readiness` (Django specialization) and role, `readiness_run.py` plan/run/report from the core (ADR 0030, core ADR 0003); `templates/ai/readiness-bindings.json` binds readiness rules to the backend check catalog (`migration_plan`, `integration_regression`, `build`, `startup_health`, `secrets_config` stay manual); `devops` gets the readiness gate and the post-deploy handoff. Workflow rules: never suggest stopping foreign containers or the runtime, targets on `127.0.0.1::<port>`, run/stop evidence shows the stop.
+- This session: `docs/sessions/20261202T155049Z-claude-568f02.md`.
+- Native Windows `-Step Test` OK. Manual acceptance 2026-12-02/03 (WSL sandboxes, Claude Code 2.1.335, Codex 0.172.0) — PASS (a)–(e); this repository: (b) NOT_VERIFIED 21/21 with hints, broken role pack → NOT_READY; (e) the agent ran only `readiness_run.py` and never deployed.
+- Deferred to P12: SHA-256 of the evidence note in the record; stack target commands in `commands.sh`.
+- Next: merge on command (Round 2 of `MERGE-P11`); then P12.
+
 # 2026-12-01 — P10 project onboarding before /adopt
 
 Branch `feat/p10-onboarding` from `main`. Contract P10 merged 2026-12-02 (#74, `bc4a42b`); core on the integrated pin (contract `bc4a42b`). Merge of this repository — on the user's command (D01).

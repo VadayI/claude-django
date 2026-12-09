@@ -53,6 +53,8 @@ docker compose exec backend python manage.py shell
 
 Staging runs **gunicorn in a container** (`docker-compose.staging.yml`, WSGI) behind a host reverse proxy (nginx/Traefik) — never `runserver`.
 
+**Readiness gate (P11-12, `docs/ai/readiness.md`).** Before step 2 below, `docs/deploy/readiness/<profile>.md` must show a **pre-deploy** verdict `READY` or `READY_WITH_LIMITATIONS` for the same revision and config digest as the checkout being deployed; otherwise STOP and run the `deployment-readiness` workflow. The `check --deploy` output of step 1 (and a `showmigrations --plan` run the same way) are **target evidence**: save the non-secret output as `docs/deploy/evidence/<profile>/django_check_deploy.md` (`django_database.md`) and record it with `scripts/ai/readiness_run.py add-evidence --source target`. After step 4 the smoke output becomes `target_smoke` (and `tls_ingress`) of the **post-deploy** run. Readiness never deploys; the user runs these commands.
+
 ```bash
 ssh <user>@<STAGING_HOST>
 cd ~/projects/<project>
@@ -77,4 +79,4 @@ curl -fsS -o /dev/null -w '%{http_code}\n' \
 > The VPS already runs many projects — `docker-compose.staging.yml` uses a dedicated network and a non-default Postgres host port (`STAGING_DB_PORT`, default `5433`), and `expose`s the backend to the compose network only (no host `publish`). The reverse proxy (nginx/Traefik) terminates TLS on the project's own subdomain (`${STAGING_HOST}`) and forwards `X-Forwarded-*`. Mobile testing — open the subdomain in the phone's browser.
 >
 > Host-native (non-Docker) deploys can instead run gunicorn under systemd behind nginx — described as an alternative in `docs/guides/admin.md`, deliberately NOT shipped as a template (avoids binding the scaffold to a specific reverse proxy / process manager).
-<!-- Last reviewed/updated: 2026-06-03 -->
+<!-- Last reviewed/updated: 2026-12-02 (P11: readiness gate and target evidence in Staging) -->
