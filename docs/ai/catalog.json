@@ -1,6 +1,6 @@
 {
-  "schema_version": 1,
-  "phase": "P04 production delivery; selected roles; P12 full role/command migration pending",
+  "schema_version": 2,
+  "phase": "P12-W1-role-scoped-packs",
   "rules": [
     {
       "id": "api-docs",
@@ -19,8 +19,18 @@
         "serializers-permissions",
         "verification"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/api-docs.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/api-docs.md",
+      "paths": [
+        "**/views.py",
+        "**/urls.py",
+        "**/serializers.py",
+        "**/schema.py",
+        "docs/api/**",
+        "CONTRACT_VERSION",
+        "scripts/pull_contract.sh",
+        "scripts/check_contract_conformance.sh"
+      ]
     },
     {
       "id": "app-readme",
@@ -34,8 +44,15 @@
       ],
       "declared_consumers": [],
       "dependencies": [],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/app-readme.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/app-readme.md",
+      "paths": [
+        "**/apps/*/README.md",
+        "**/apps_common/README.md",
+        "**/apps.py",
+        "APP_README.md",
+        "scripts/check_app_readmes.sh"
+      ]
     },
     {
       "id": "architecture",
@@ -52,7 +69,7 @@
         "api-docs",
         "serializers-permissions"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
       "legacy_path": ".claude/rules/architecture.md"
     },
     {
@@ -71,8 +88,12 @@
         "app-readme",
         "git-operations"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/code-style.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/code-style.md",
+      "paths": [
+        "**/*.py",
+        "pyproject.toml"
+      ]
     },
     {
       "id": "deviation-register",
@@ -88,8 +109,13 @@
       "dependencies": [
         "living-plan"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/deviation-register.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/deviation-register.md",
+      "paths": [
+        "docs/reviews/**",
+        "docs/plans/**",
+        "CONTRACT_VERSION"
+      ]
     },
     {
       "id": "docker-commands",
@@ -106,8 +132,16 @@
         "project-onboarding"
       ],
       "dependencies": [],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/docker-commands.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/docker-commands.md",
+      "paths": [
+        "docker-compose*.yml",
+        "**/*.Dockerfile",
+        "Dockerfile",
+        ".dockerignore",
+        "Makefile",
+        "gunicorn.conf.py"
+      ]
     },
     {
       "id": "environment",
@@ -124,8 +158,17 @@
         "project-onboarding"
       ],
       "dependencies": [],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/environment.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/environment.md",
+      "paths": [
+        ".claude/settings.json",
+        ".mcp.json",
+        ".env.example",
+        "scripts/setup-wsl.sh",
+        "scripts/detect-env.py",
+        "scripts/session-start.py",
+        "scripts/install.sh"
+      ]
     },
     {
       "id": "git-operations",
@@ -142,8 +185,9 @@
         "project-onboarding"
       ],
       "dependencies": [],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/git-operations.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/git-operations.md",
+      "core": true
     },
     {
       "id": "living-plan",
@@ -160,8 +204,12 @@
         "deviation-register",
         "workflow"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/living-plan.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/living-plan.md",
+      "paths": [
+        "docs/plans/**",
+        "**/plan.md"
+      ]
     },
     {
       "id": "mcp-stack",
@@ -177,8 +225,11 @@
         "deployment-readiness"
       ],
       "dependencies": [],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/mcp-stack.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/mcp-stack.md",
+      "paths": [
+        ".mcp.json"
+      ]
     },
     {
       "id": "migrations-tasks",
@@ -195,8 +246,13 @@
         "tdd",
         "testing"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/migrations-tasks.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/migrations-tasks.md",
+      "paths": [
+        "**/migrations/*.py",
+        "**/tasks.py",
+        "**/celery.py"
+      ]
     },
     {
       "id": "no-stubs",
@@ -212,8 +268,9 @@
         "deployment-readiness"
       ],
       "dependencies": [],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/no-stubs.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/no-stubs.md",
+      "core": true
     },
     {
       "id": "output-language",
@@ -230,7 +287,7 @@
         "project-onboarding"
       ],
       "dependencies": [],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit."
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers."
     },
     {
       "id": "preflight",
@@ -248,8 +305,9 @@
       "dependencies": [
         "project-maturity"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/preflight.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/preflight.md",
+      "core": true
     },
     {
       "id": "project-maturity",
@@ -271,8 +329,12 @@
         "tdd",
         "workflow"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/project-maturity.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/project-maturity.md",
+      "paths": [
+        "**/PROJECT.md",
+        "docs/project-state/project.json"
+      ]
     },
     {
       "id": "serializers-permissions",
@@ -291,8 +353,13 @@
         "api-docs",
         "testing"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/serializers-permissions.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/serializers-permissions.md",
+      "paths": [
+        "**/serializers.py",
+        "**/permissions.py",
+        "**/views.py"
+      ]
     },
     {
       "id": "simplicity-surgical",
@@ -306,7 +373,7 @@
       ],
       "declared_consumers": [],
       "dependencies": [],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
       "legacy_path": ".claude/rules/simplicity-surgical.md"
     },
     {
@@ -325,7 +392,7 @@
       "dependencies": [
         "no-stubs"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
       "legacy_path": ".claude/rules/tdd.md"
     },
     {
@@ -344,8 +411,14 @@
       "dependencies": [
         "tdd"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/testing.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/testing.md",
+      "paths": [
+        "**/tests/**",
+        "**/test_*.py",
+        "**/conftest.py",
+        "**/settings_test.py"
+      ]
     },
     {
       "id": "user-guides",
@@ -362,8 +435,12 @@
         "api-docs",
         "verification"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/user-guides.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/user-guides.md",
+      "paths": [
+        "docs/guides/**",
+        "**/guides_*.md"
+      ]
     },
     {
       "id": "verification",
@@ -381,8 +458,9 @@
       "dependencies": [
         "api-docs"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
-      "legacy_path": ".claude/rules/verification.md"
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
+      "legacy_path": ".claude/rules/verification.md",
+      "core": true
     },
     {
       "id": "workflow",
@@ -397,7 +475,7 @@
         "user-guides",
         "verification"
       ],
-      "review": "Full source preserved; references translated; conservative complete worker delivery. P12 semantic/runtime migration remains explicit.",
+      "review": "Full source preserved; references translated. P12 W1 (D21): core rules ride in every pack; file-bound rules are path-scoped pointers.",
       "legacy_path": ".claude/rules/workflow.md"
     }
   ],
@@ -428,7 +506,11 @@
         "verification"
       ],
       "delivery": "role-pack",
-      "read_only": false
+      "read_only": false,
+      "reason": "P12 W1 (D21): core rules, architecture, TDD and simplicity in full; file-bound rules are path-scoped pointers.",
+      "description": "Maps the pinned external API contract onto DRF routes, serializers and permissions before tests and code",
+      "effort": "high",
+      "color": "purple"
     },
     "django-developer": {
       "path": "docs/ai/roles/django-developer.md",
@@ -456,7 +538,11 @@
         "verification"
       ],
       "delivery": "role-pack",
-      "read_only": false
+      "read_only": false,
+      "reason": "P12 W1 (D21): core rules, architecture, TDD and simplicity in full; file-bound rules are path-scoped pointers.",
+      "description": "Implements the minimal Django and DRF code that turns the failing tests green",
+      "effort": "medium",
+      "color": "green"
     },
     "tester": {
       "path": "docs/ai/roles/tester.md",
@@ -484,7 +570,11 @@
         "verification"
       ],
       "delivery": "role-pack",
-      "read_only": false
+      "read_only": false,
+      "reason": "P12 W1 (D21): core rules, architecture, TDD and simplicity in full; file-bound rules are path-scoped pointers.",
+      "description": "Writes the failing pytest test first, then edge and error cases after GREEN",
+      "effort": "medium",
+      "color": "cyan"
     },
     "reviewer": {
       "path": "docs/ai/roles/reviewer.md",
@@ -512,7 +602,11 @@
         "verification"
       ],
       "delivery": "role-pack",
-      "read_only": true
+      "read_only": true,
+      "reason": "P12 W1 (D21): core rules, architecture, TDD and simplicity in full; file-bound rules are path-scoped pointers.",
+      "description": "Reviews backend changes for architecture, contract conformance, tests and simplicity without editing",
+      "effort": "high",
+      "color": "orange"
     },
     "deployment-readiness": {
       "path": "docs/ai/roles/deployment-readiness.md",
@@ -533,7 +627,10 @@
       ],
       "delivery": "role-pack",
       "read_only": false,
-      "reason": "P11 (D04): readiness evidence and report; writes only .ai-runtime/readiness, docs/deploy and project.json after consent."
+      "reason": "P11 (D04): readiness evidence and report; writes only .ai-runtime/readiness, docs/deploy and project.json after consent. + P12 W1 (D21): core rules in full; file-bound rules are path-scoped pointers.",
+      "description": "Decides deployment readiness of an exact revision from runner results and shown evidence; never deploys",
+      "effort": "medium",
+      "color": "yellow"
     },
     "project-onboarding": {
       "path": "docs/ai/roles/project-onboarding.md",
@@ -541,11 +638,19 @@
         "docker-commands",
         "environment",
         "git-operations",
-        "output-language"
+        "output-language",
+        "api-docs",
+        "project-maturity",
+        "serializers-permissions",
+        "tdd",
+        "testing"
       ],
       "delivery": "role-pack",
       "read_only": false,
-      "reason": "P11 Q2 (D04): role for the P10 project-onboarding workflow; writes only the run directory and the reviewed apply plan."
+      "reason": "P11 Q2 (D04): role for the P10 project-onboarding workflow; writes only the run directory and the reviewed apply plan. + P12 W1 (D21): core rules in full; file-bound rules are path-scoped pointers.",
+      "description": "Audits a foreign project for onboarding through read-only inventory and a reviewed apply plan",
+      "effort": "medium",
+      "color": "blue"
     }
   },
   "workflows": {
@@ -558,5 +663,8 @@
     "wrap-up": "docs/ai/workflows/wrap-up.md",
     "project-onboarding": "docs/ai/workflows/project-onboarding.md",
     "deployment-readiness": "docs/ai/workflows/deployment-readiness.md"
+  },
+  "budgets": {
+    "role_pack_kb": 40
   }
 }

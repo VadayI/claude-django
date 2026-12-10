@@ -61,7 +61,7 @@ These are standalone skills, not vendored into the repo — enable them in your 
 - `mcp-builder` — building MCP servers (Python/FastMCP or Node SDK). Useful when extending `.mcp.json` with a project-specific server.
 - `web-artifacts-builder` — elaborate React/Tailwind/shadcn HTML artifacts. Optional — this repo is backend-only; the interactive API client is Swagger UI / Redoc (drf-spectacular), not a hand-rolled frontend.
 
-> Superpowers marketplace is already enabled via `.claude/settings.json` (`enabledPlugins.superpowers@claude-plugins-official`), so `brainstorming` and `writing-plans` are available without extra setup — just confirm with `/plugin` if they show as installed.
+> Superpowers is a **personal** plugin (ADR `0031`, D24): install `superpowers@claude-plugins-official` in your user settings to get `brainstorming` and `writing-plans`; the project does not commit it.
 
 ## Templates — `templates/`
 
@@ -109,7 +109,7 @@ Slash-commands that orchestrate agents over the repo / a GitHub PR (PR commands 
 
 ## Plugins (recommended baseline)
 
-Auto-enabled per-project via `.claude/settings.json` `enabledPlugins` (ADR `0011`/`0024`): `superpowers@claude-plugins-official` (brainstorming/writing-plans), `playwright@claude-plugins-official` (browser tools used by the `qa` agent / E2E), and `github@claude-plugins-official` + `context7@claude-plugins-official` (which provide the GitHub + Context7 MCP — see below). `claude-hud@claude-hud` and `engineering@knowledge-work-plugins` are recommended as **personal/global** installs, not committed per-project (ADR `0024`: engineering overlaps the project-tuned agents on 6/10 skills and bundles a second github MCP connector). `code-review` and `code-simplifier` are intentionally **not** in the baseline — their project-agnostic skills duplicate the project-tuned `reviewer` / `security-scanner` / `django-refactoring-expert` agents, so the canonical paths stay `/review-pr`, `/security-check`, `/simplify`; `feature-dev` / `pr-review-toolkit` / `commit-commands` are likewise excluded (ADR `0024`). Install lines are printed by `/bootstrap` Step 6 and `/plugins` (plugin install is a manual UI action).
+Auto-enabled per-project via `.claude/settings.json` `enabledPlugins` (ADR `0031`, amends `0011`/`0024`): `playwright@claude-plugins-official` (browser tools used by the `qa` agent / E2E), and `github@claude-plugins-official` + `context7@claude-plugins-official` (which provide the GitHub + Context7 MCP — see below). `superpowers@claude-plugins-official` (brainstorming/writing-plans), `claude-hud@claude-hud` and `engineering@knowledge-work-plugins` are recommended as **personal/global** installs, not committed per-project (ADR `0024`: engineering overlaps the project-tuned agents on 6/10 skills and bundles a second github MCP connector). `code-review` and `code-simplifier` are intentionally **not** in the baseline — their project-agnostic skills duplicate the project-tuned `reviewer` / `security-scanner` / `django-refactoring-expert` agents, so the canonical paths stay `/review-pr`, `/security-check`, `/simplify`; `feature-dev` / `pr-review-toolkit` / `commit-commands` are likewise excluded (ADR `0024`). Install lines are printed by `/bootstrap` Step 6 and `/plugins` (plugin install is a manual UI action).
 
 ## MCP servers — official plugins (recommended) or `.mcp.json` (fallback)
 
@@ -127,9 +127,9 @@ Context7 (by Upstash) serves **current** library documentation to agents, so `ap
    source ~/.bashrc
    ```
 
-   The MCP is launched as `npx -y @upstash/context7-mcp --api-key ${CONTEXT7_API_KEY}` (see `.mcp.json`), so the variable must be set **before** you start `claude`. Never commit the key — it goes in the environment, not in any tracked file.
+   The fallback MCP is launched as `npx -y @upstash/context7-mcp@4.9.8` with `CONTEXT7_API_KEY` passed through `env` (see `.mcp.json`, ADR `0031`), so the variable must be set **before** you start `claude`. Never commit the key — it goes in the environment, not in any tracked file.
 3. **Verify.** `[ -n "$CONTEXT7_API_KEY" ] && echo set` should print `set`, and `/doctor` (Claude config scope) reports it as ✅. Because the MCP runs via `npx`, **Node.js 18+ is required** — it already is project-wide (see *Prerequisites*) to install the WSL2-native Claude Code CLI, and Context7 simply reuses the same Node.
 
 ## Project settings — `.claude/settings.json`
 
-Per-project Claude Code config: tool permissions (allow `git`/`gh`/`docker`/`npm`, deny direct push to `main` and reading `.env`/secrets), `DJANGO_SETTINGS_MODULE`, auto-enabled plugins (`superpowers`/`playwright`/`github`/`context7` from `claude-plugins-official` — ADR `0011`/`0024`), and a `Stop` hook that runs `ruff format` + `ruff check --fix` after each turn (silently skips if the `backend` container is down). `model` defaults to `opusplan` — change to taste. (github + context7 now come via plugins, so `enabledMcpjsonServers` is empty by default; `.mcp.json` is the fallback.)
+Per-project Claude Code config: tool permissions (allow `git`/`gh`/`docker`/`npm`, deny direct push to `main` and reading `.env`/secrets), `DJANGO_SETTINGS_MODULE`, auto-enabled plugins (`github`/`context7`/`playwright` from `claude-plugins-official` — ADR `0031`), and a `Stop` hook that runs `ruff format` + `ruff check --fix` after each turn (silently skips if the `backend` container is down). No `model` key: the session model is the user's choice; roles declare `effort` (D22, `docs/ai/model-effort.md`). (github + context7 now come via plugins, so `enabledMcpjsonServers` is empty by default; `.mcp.json` is the fallback.)

@@ -52,241 +52,6 @@ Use local .claude/skills recipe files as documentation when a skill adapter is u
 
 <!-- END SOURCE docs/ai/roles/project-onboarding.md -->
 
-<!-- SOURCE docs/ai/rules/docker-commands.md SHA256 01978912356426b81937fc06c7e492d7c7f69d6e034c737bca61d250fc897eb4 -->
-
-# Docker / environment commands
-
-> **Shell:** bash on Linux / macOS / WSL2 Ubuntu, or PowerShell / Git Bash on native Windows. The per-session hooks are cross-platform Python (ADR `0022`, which amends ADR `0005`), so no shell is privileged. The `.sh` gate scripts below run on the Linux CI runner; locally on native Windows they need Git Bash (for `make gates`). Keep the working clone in the WSL2 filesystem (`~/src/<project>`, ext4 — ADR `0027`, supersedes `0009`): a bind-mount from a Windows drive (`/mnt/c`/`/mnt/d`) goes through 9P — a full pytest run took 55 min there instead of 1 min 37 s, an image build 36 min instead of 41 s. Agent sessions on `/mnt` are blocked without `ALLOW_MNT_SESSION=1` (D17); move checklist: `docs/ai/wsl-ext4-migration.md`.
->
-> The `SessionStart` hook writes `.ai-runtime/env-detect.json` with the active shell so agents can verify their assumptions.
-
-## Make wrappers (optional shortcuts)
-
-A root `Makefile` wraps the most common commands below so they are identical on native Debian and WSL2. It is a convenience layer only — the canonical commands are still those in this file, and `make` is never required by the pipeline.
-
-```bash
-make help          # list targets
-make up            # docker compose up -d
-make test ARGS="-k auth"   # targeted: docker compose exec backend pytest -n auto --dist loadfile -k auth
-make ci            # FULL suite + coverage — the user runs it, at most twice a day (D12, testing.md)
-make lint          # ruff check
-make gates         # run the CI gate scripts locally before pushing
-make doctor-deps   # quick host tool presence check (not the /doctor command)
-```
-
-## Environment
-
-```bash
-docker compose up -d            # bring up postgres + backend
-docker compose ps               # status
-docker compose logs -f backend  # logs
-docker compose down             # stop
-```
-
-## SessionStart conveniences
-
-The `SessionStart` hook runs `scripts/session-start.py`, which (in order): writes `.ai-runtime/environment.json` via the shared `scripts/ai/detector.py --write`, then `.ai-runtime/env-detect.json` via `scripts/detect-env.py` (mandatory — the stack gates depend on it); seeds `.env` from `.env.example` if `.env` is missing (placeholders only — fill real secrets yourself); and brings services up **only** when you opt in:
-
-```bash
-export CLAUDE_DJANGO_AUTO_UP=1   # before launching `claude`: auto `docker compose up -d` on session start
-```
-
-Off by default (heavy/stateful) per the project's detect -> propose -> fix-on-confirm philosophy. The hook never aborts the session and never prints secrets.
-
-## Backend (Django in the container)
-
-```bash
-docker compose exec backend pytest apps/<app>/tests      # targeted tests (TDD); the full suite is `make ci`, run by the user (D12)
-docker compose exec backend ruff check .                 # lint
-docker compose exec backend ruff format .                # formatting
-docker compose exec backend python manage.py makemigrations
-docker compose exec backend python manage.py migrate
-docker compose exec backend python manage.py createsuperuser
-docker compose exec backend python manage.py shell
-```
-
-## Staging (VPS <STAGING_HOST>, Debian)
-
-Staging runs **gunicorn in a container** (`docker-compose.staging.yml`, WSGI) behind a host reverse proxy (nginx/Traefik) — never `runserver`.
-
-**Readiness gate (P11-12, `docs/ai/readiness.md`).** Before step 2 below, `docs/deploy/readiness/<profile>.md` must show a **pre-deploy** verdict `READY` or `READY_WITH_LIMITATIONS` for the same revision and config digest as the checkout being deployed; otherwise STOP and run the `deployment-readiness` workflow. The `check --deploy` output of step 1 (and a `showmigrations --plan` run the same way) are **target evidence**: save the non-secret output as `docs/deploy/evidence/<profile>/django_check_deploy.md` (`django_database.md`) and record it with `scripts/ai/readiness_run.py add-evidence --source target`. After step 4 the smoke output becomes `target_smoke` (and `tls_ingress`) of the **post-deploy** run. Readiness never deploys; the user runs these commands.
-
-```bash
-ssh <user>@<STAGING_HOST>
-cd ~/projects/<project>
-git pull
-
-# 1) Pre-deploy gate: catch insecure/misconfigured settings before serving.
-docker compose -f docker-compose.staging.yml run --rm backend \
-  python manage.py check --deploy
-
-# 2) Build + start (gunicorn behind the reverse proxy).
-docker compose -f docker-compose.staging.yml up -d --build
-
-# 3) Apply migrations.
-docker compose -f docker-compose.staging.yml exec -T backend python manage.py migrate
-
-# 4) Post-deploy smoke (replace ${STAGING_HOST} with the real subdomain).
-curl -fsS https://${STAGING_HOST}/api/v1/health/        # expect {"status":"ok"}
-curl -fsS -o /dev/null -w '%{http_code}\n' \
-  https://${STAGING_HOST}/api/schema/                   # expect 200
-```
-
-> The VPS already runs many projects — `docker-compose.staging.yml` uses a dedicated network and a non-default Postgres host port (`STAGING_DB_PORT`, default `5433`), and `expose`s the backend to the compose network only (no host `publish`). The reverse proxy (nginx/Traefik) terminates TLS on the project's own subdomain (`${STAGING_HOST}`) and forwards `X-Forwarded-*`. Mobile testing — open the subdomain in the phone's browser.
->
-> Host-native (non-Docker) deploys can instead run gunicorn under systemd behind nginx — described as an alternative in `docs/guides/admin.md`, deliberately NOT shipped as a template (avoids binding the scaffold to a specific reverse proxy / process manager).
-<!-- Last reviewed/updated: 2026-12-02 (P11: readiness gate and target evidence in Staging) -->
-
-<!-- END SOURCE docs/ai/rules/docker-commands.md -->
-
-
-<!-- SOURCE docs/ai/rules/environment.md SHA256 6fa762a1a0bc6ced6a64b35d244fbbf512544d3d493ff73fe8a4a318cb912f79 -->
-
-# Environment specification (the source of truth)
-
-This file defines the **expected local environment** for a `claude-django` project. The `/doctor` command checks the live machine against this spec and proposes fixes. Keep this file authoritative: if the required setup changes, change it here first.
-
-> Philosophy: detect → report → propose → **fix only after the user confirms**. `/doctor` reads `.ai-runtime/env-detect.json` (written by the `SessionStart` hook) to pick shell-appropriate checks, never auto-fixes risky/irreversible things, never pushes to `main`, and never prints secret values.
-
-## Scope 1 — System tools
-
-The Check column gives bash (Linux / macOS / WSL2 Ubuntu) commands; on native Windows use the PowerShell or Git Bash equivalents. Native Windows is supported — the per-session hooks are cross-platform Python (ADR `0022`, which amends ADR `0005`). The shell is auto-detected by `scripts/detect-env.py` on every session start and stored in `.ai-runtime/env-detect.json`.
-
-| Requirement | Expected | Check (bash) |
-|---|---|---|
-| **Python (HARD REQUIREMENT)** | 3.13+ on PATH as `python` | `python --version`. On Ubuntu, if only `python3` is installed: `sudo apt install -y python-is-python3`. Without Python the SessionStart hook (`scripts/detect-env.py`) cannot run. |
-| OS shell | Native Windows (PowerShell / Git Bash) OR WSL2 (Ubuntu); Linux / macOS bash or zsh. Per-session hooks are cross-platform Python (ADR `0022`). | `python --version` must work; `env-detect.json` shows `platform_supported: true` (it is `false` only on a platform that is neither Windows, Linux, macOS, nor WSL2). |
-| Working dir | **WSL2 ext4 clone** (`~/src/<repo>`) or a native Linux/macOS path → ✅ (ADR `0027`, supersedes `0009`). A WSL2 path on a Windows drive (`/mnt/c`, `/mnt/d`, any 9P/drvfs mount) **blocks agent sessions** unless the user started this one with `ALLOW_MNT_SESSION=1` (D17); `/doctor` then reports ⚠️ with the 8-step move checklist (`docs/ai/wsl-ext4-migration.md`). Native Windows with Docker bind-mounts from `C:`/`D:` → ⚠️, same advice, not blocked. Measured: full pytest 55 min on `/mnt/d` vs 1 min 37 s on ext4. | `python scripts/ai/workdir.py`; `time ls -R . >/dev/null`; `docker stats` during tests |
-| Docker Desktop | running, with WSL2 integration enabled if WSL2 is used | `docker info` |
-| docker compose | v2 available | `docker compose version` |
-| Python in container | 3.13.x (separate from the host Python above) | `docker compose exec -T backend python --version` |
-| **Node.js (HARD REQUIREMENT)** | 18+ on PATH | `node --version`. Needed only to install the Claude Code CLI via npm (`npm install -g @anthropic-ai/claude-code`); the native Windows installer needs no Node. `detect-env.py` records the derived `node_supported` flag; `/doctor` reports `NO_NODE` if node is absent or < 18. Install via `nvm` if missing. |
-| git | present | `git --version` |
-| GitHub CLI | present in the shell where `claude` runs. Native Windows: `gh.exe` via `winget install GitHub.cli` is the correct install (ADR `0022`). WSL2: Linux `gh` via `apt` (a Windows `gh.exe` is NOT visible inside WSL2) | `gh --version` |
-| **Claude Code CLI** | `claude` on PATH (native Windows installer, or `npm install -g @anthropic-ai/claude-code`) | `claude --version` works. On native Windows, PowerShell / Git Bash are fine. On WSL2, install the Linux-native CLI inside Ubuntu so `which claude` is a `/home/...` or `/usr/...` path (not `/mnt/c/...`). |
-
-### Windows: native or WSL2 (both supported)
-
-Native Windows is a first-class runner (ADR `0022`). Launch `claude` from
-PowerShell or Git Bash in the project directory; the `SessionStart` hook runs
-`"${AI_PYTHON:-python3}" "$CLAUDE_PROJECT_DIR/scripts/session-start.py"` (D18), writes
-`.ai-runtime/env-detect.json` with `platform_supported: true`,
-`platform: windows`, and `shell: powershell` (or `git-bash`), and `/doctor`
-passes the platform gate.
-
-Requirements on native Windows:
-
-- `python` must resolve on PATH (`python --version` in PowerShell) — NOT the
-  Microsoft Store alias.
-- Hooks start Python as `"${AI_PYTHON:-python3}"` with an absolute
-  `$CLAUDE_PROJECT_DIR` path, and the policy hooks are fail-closed (D18,
-  `docs/ai/hooks.md`). That shell form needs **Git for Windows (Git Bash)**:
-  without it Claude Code runs hooks in PowerShell, which cannot expand the
-  default. On Windows `python3` is usually the Microsoft Store alias, so set
-  `AI_PYTHON` to the real interpreter, e.g. `setx AI_PYTHON
-  C:/Users/<you>/AppData/Local/Programs/Python/Python313/python.exe`, and start
-  `claude` from a new terminal. If the interpreter cannot start, every gated
-  action is blocked; recovery is in `docs/ai/hooks.md`.
-- `git`, `gh`, Node 18+ (only if installing the CLI via npm — the native
-  installer needs no Node), and Docker Desktop, as on any platform. Docker
-  Desktop needs a backend: WSL2 or Hyper-V — so WSL2 may still be installed
-  purely as Docker's backend, without ever being used as a shell.
-- The `.sh` CI gate scripts (`make gates`) run under Git Bash locally and on the
-  Linux CI runner; they are not on the per-session hot path.
-
-WSL2 (Ubuntu) remains fully supported and is the right choice if you prefer a
-POSIX shell or faster Docker bind-mounts: install the toolchain inside Ubuntu
-(`sudo apt install -y git curl gh python-is-python3 python3-pip`) and the CLI
-(`npm install -g @anthropic-ai/claude-code`), then launch `claude` from there.
-The earlier "wrong runner" trap (the Windows `claude.exe` shadowing a WSL2 CLI)
-no longer applies — both runners are supported (the `wrong_runner_suspected` field was removed
-in env-detect schema v6).
-
-## Scope 2 — Claude config & access
-
-| Requirement | Expected | Check |
-|---|---|---|
-| Plugins (committed baseline) | `superpowers@claude-plugins-official`, `playwright@claude-plugins-official`, `github@claude-plugins-official`, `context7@claude-plugins-official` installed (auto-enabled via `.claude/settings.json` `enabledPlugins`). Personal/global (recommended, NOT committed): `claude-hud@claude-hud` (HUD UI) and `engineering@knowledge-work-plugins` (generic work skills; 6/10 overlap the project-tuned agents and it bundles a second `github` MCP connector — ADR `0024`). `code-review` / `code-simplifier` / `feature-dev` / `pr-review-toolkit` / `commit-commands` are intentionally NOT in the baseline — covered by (or conflicting with) the project-tuned pipeline (ADR `0011`/`0024`). | `/plugin` list; compare with `.claude/settings.json` `enabledPlugins`. See ADR `0011`/`0024`. |
-| MCP servers (github + context7) | provided by the **official plugins** `github@claude-plugins-official` + `context7@claude-plugins-official` (recommended, per ADR `0011`). The committed `.mcp.json` + `enabledMcpjsonServers` path is an optional fallback — do NOT enable both at once (double-registers the same MCP). | `/plugin` shows both installed; `.mcp.json` is NOT referenced in `enabledMcpjsonServers` when using plugins |
-| `GITHUB_PERSONAL_ACCESS_TOKEN` | set — provide via the project `.env` (parsed literally by `scripts/claude.sh` / `make cc`), **not** a shell-rc export. Still required even with the github plugin: the wrapper copies it into `GH_TOKEN` (which `gh` actually reads — `gh` ignores `GITHUB_PERSONAL_ACCESS_TOKEN`) and drops any stale `GITHUB_TOKEN`. See ADR `0023`. | `[ -n "$GITHUB_PERSONAL_ACCESS_TOKEN" ]` (never print the value) |
-| `CONTEXT7_API_KEY` | set — provide via the project `.env` (parsed literally by `scripts/claude.sh` / `make cc`); the context7 plugin (or the `.mcp.json` fallback) needs it for doc lookups. See ADR `0023`. | `[ -n "$CONTEXT7_API_KEY" ]` (never print the value) |
-| GitHub auth | `gh` authenticated (via env token OR stored creds — either is fine; if `GITHUB_TOKEN`/`GITHUB_PERSONAL_ACCESS_TOKEN` is set, `gh auth login` will refuse to store separate creds and that is EXPECTED) | `gh auth status` |
-| `gh` token — repo access | Per ADR `0008`: the repo is created **by hand**, access is a **fine-grained per-repo token**. Fine-grained tokens carry no OAuth scopes, so `scopes` is empty — that is EXPECTED, not a failure. Required repository permissions on the target repo: **Contents** RW, **Metadata** RO (auto), **Pull requests** RW, **Workflows** RW, **Administration** RW (branch protection). | Capability is verified by `gh repo view <owner>/<repo>`, not by scopes. `/bootstrap` and `/doctor` print a template URL: `https://github.com/settings/personal-access-tokens/new?...&contents=write&pull_requests=write&workflows=write&administration=write` (classic PATs still gate on `repo`+`workflow`) |
-| `gh` PAT kind | **Fine-grained** (`github_pat_...`) is RECOMMENDED (ADR `0008`) and is NOT a blocker — `FINE_GRAINED_PAT_NOT_SUPPORTED` is retired. A `classic` PAT (`ghp_...`) also works but grants whole-account access (discouraged). | `python -c "import json,pathlib; print(json.loads(pathlib.Path('.ai-runtime/env-detect.json').read_text())['gh']['pat_kind'])"` — either `fine-grained` (preferred) or `classic` is accepted |
-
-### Protection layers: hooks, deny rules, sandbox (D19, D20)
-
-- **Codex hooks.** `.codex/hooks.json` runs the same policy scripts as the Claude hooks
-  (D17 working directory, D14 template-owned files, the vendored `openapi.yml` guard),
-  but only in a trusted project and only after the user reviewed it with `/hooks`
-  (trust follows the hook hash; a template update that changes the file needs a new
-  review). `python scripts/ai/hook_check.py codex` checks it (`docs/ai/hooks.md`).
-- **Deny rules are UX protection, not a security boundary.** `permissions.deny`
-  (`Read(/**/.env)` …) stops Claude's built-in file tools only; a shell command
-  (`cat .env`, `python -c "open('.env').read()"`) is outside them, and Codex does not
-  read them at all. Never describe a secret as protected because a deny rule exists.
-- **The boundary would be the OS sandbox, and Django keeps it off.** The Claude Code
-  Bash sandbox (Linux/WSL2, needs `bubblewrap` and `socat`) cannot run Docker, and
-  every working command here goes through `make` → `docker compose`; a narrow
-  exception is impossible because `excludedCommands` matches the command text
-  (`make ci` is not `docker`). It is therefore opt-in only, documented, never the
-  template default (template decision of 2026-11-17). Codex keeps its own
-  `--sandbox` (`scripts/ai/launch.py`). `/doctor` reports `bwrap`/`socat` for
-  information.
-
-### env-detect.json integrity (hard rule)
-
-`.ai-runtime/env-detect.json` is the source of truth for `platform_supported`, `gh.pat_kind`, `gh.scopes`, and tool availability. It is rewritten by `scripts/detect-env.py` via the `SessionStart` hook (`scripts/session-start.py`) on every Claude Code CLI session, right after the shared detector wrote `.ai-runtime/environment.json`. A legacy `.claude/memory/env-detect.json` is moved to `.ai-runtime/` by the probe; two differing copies are reported, never merged. The mechanical gate `python scripts/policy/runtime_gate.py` no longer reads this file at all — it calls the shared detector in-process, so a fabricated report cannot satisfy it.
-
-**Never hand-write or "patch" this file** to skip past a blocker. The file's fields drive `/bootstrap` and `/doctor` hard gates (`UNSUPPORTED_PLATFORM`, `NO_NODE`, `NO_GH_SCOPES`); fabricated values silently bypass safety checks. If the file is missing:
-
-1. Run `python scripts/detect-env.py` manually and verify it writes the file honestly.
-2. If the script fails, fix the underlying problem (install Python 3.13+ / fix PATH) — do NOT invent a JSON document with happy-path values.
-3. Run the detector explicitly in the actual host environment when no hook exists; a sandbox probe describes only that sandbox, never unmeasured host capabilities.
-
-This rule applies to humans AND to LLM agents executing `/bootstrap` / `/doctor`. An agent that fabricates `env-detect.json` to get past preflight has not satisfied preflight — it has just hidden a real failure.
-
-## Scope 3 — Project state
-
-| Requirement | Expected | Check |
-|---|---|---|
-| Skeleton | `backend/`, `docs/api/`, `docs/decisions/`, `docs/plans/`, `docs/project-state/` exist | `test -d <dir>` |
-| `CONTRACT_VERSION` pin | set in `.env` to the consumed `claude-api-contract` tag (`vX.Y.Z`); raising it is a deliberate PR (ADR `0017`). `CONTRACT_URL` (optional) is a **fetch-only** override — the drift `--check` still validates against the pin (ADR `0025`) | `grep -q '^CONTRACT_VERSION=' .env` |
-| External contract vendored | `docs/api/openapi.yml` present, fetched at the pinned version via `scripts/pull_contract.sh` (vendored copy of the external canon, never generated) | `test -f docs/api/openapi.yml` |
-| CI drift-gate armed | GitHub Actions repository variable `CONTRACT_VERSION` set and equal to the `.env` pin — `backend-ci.yml` runs the drift gate only `if: vars.CONTRACT_VERSION != ''` (`/bootstrap` sets it; re-set on every pin raise, ADR `0025`) | `gh variable get CONTRACT_VERSION` — non-empty, equals the `.env` value |
-| Config files | `CLAUDE.md`, `.claude/`, `docker-compose.yml`, `.env.example` present (committed) | `test -f <file>` |
-| `.env.example` | committed canonical key list; new clones use it to seed `.env` | `test -f .env.example` |
-| `.env` | local-only (gitignored), copied from `.env.example`; secrets filled | `test -f .env` (never print contents). Missing → `cp .env.example .env && $EDITOR .env` |
-| Services | `postgres` + `backend` up and healthy | `docker compose ps` |
-| Migrations | applied (no unapplied) | `docker compose exec -T backend python manage.py showmigrations --plan` — output should not contain `[ ]` |
-| Tests | last full run green, run by the user (D12) | `/doctor` does not run the full suite: read the latest session record's Checks; if none, give the user `make ci` and report ℹ️ `NOT_VERIFIED` |
-| Lint | ruff clean | `docker compose exec -T backend ruff check .` |
-
-> Skeleton/`.env`/services may legitimately be absent in a brand-new repo before Step 3 of the README. `/doctor` reports these as "not set up yet" (info), not as failures, when no Django project exists yet.
-
-## Scope 4 — Git hygiene
-
-| Requirement | Expected | Check |
-|---|---|---|
-| Current branch | a feature branch, **not** `main` (for active work) | `git branch --show-current` |
-| Branch protection | `main` protected on GitHub (PR + status checks). **Requires a public repo or GitHub Pro/Team** — on a **free plan + private repo** the protection API returns 403, so absent protection there is EXPECTED, not a failure (make the repo public or upgrade to enable it, or keep PR-only by discipline). | `gh api repos/{owner}/{repo}/branches/main/protection` — 404 = not protected (or unavailable on free + private) |
-| Working tree | clean or only intended changes | `git status -sb` |
-| Sync | up to date with `origin` | `git fetch --dry-run` then `git status -sb` |
-| No secrets tracked | `.env` ignored, not committed | `git ls-files \| grep -E '(^\|/)\.env$'` (empty = good) |
-| Secret scanning & push protection | enabled on the repo so GitHub blocks commits containing known secret patterns **before** they land. **Public repos: free. Private repos: needs GitHub Advanced Security.** On a free plan + private repo this is unavailable — fall back to discipline (`.gitignore` + the `.env` check above). `/doctor` reports absence here as info, not a failure. | `gh api repos/{owner}/{repo}/secret-scanning/alerts` — 403/404 = not enabled (or unavailable on the plan) |
-| Dependabot | `.github/dependabot.yml` present (pip + github-actions, weekly) so dependency/security update PRs are raised automatically — through the normal branch → PR flow, never a direct push to `main` | `test -f .github/dependabot.yml` |
-
-## Remediation policy
-
-- **Safe to propose-then-apply (after confirmation):** `docker compose up -d`, `python manage.py migrate`, create missing skeleton dirs, `cp .env.example .env`, `/plugin install ...`, `nvm install`, create a feature branch off fresh `main`.
-- **Ask explicitly, never silently:** anything that writes secrets, force operations, deleting files, enabling branch protection (account-level), pushing. For unsetting a leaked token: `unset GITHUB_TOKEN` for the current shell, plus removing the export line from `~/.bashrc` / `~/.profile` (or `~/.zshrc`).
-- **Forbidden in `/doctor`:** committing, `git push`, pushing to `main`, printing secret values, editing application source code.
-
-<!-- Last reviewed/updated: 2026-11-30 (P08c: Codex hooks, deny rules as UX protection, sandbox off for Django) -->
-
-<!-- END SOURCE docs/ai/rules/environment.md -->
-
-
 <!-- SOURCE docs/ai/rules/git-operations.md SHA256 ccf16f18dde54e278db099e7fa16e314a5c679f952a11aa29dfad2fc9d781171 -->
 
 # Git operations
@@ -382,6 +147,181 @@ Commit/push/draft PR are part of an authorized task; use `python scripts/ai/git_
 <!-- END SOURCE docs/ai/rules/git-operations.md -->
 
 
+<!-- SOURCE docs/ai/rules/no-stubs.md SHA256 c94ca8fe8aefc26de3ba8267e4cfda3d09bee6fd6b5f75c784f3b842553bfb8b -->
+
+# No stubs / no fake data in production code (enforced)
+
+TDD's GREEN phase ("minimal code to pass") legitimately produces **temporary stubs** — hardcoded return values, `pass` bodies, fake datasets that satisfy a test without real logic. That is fine **inside the inner loop on a feature branch**. The risk is a stub surviving into a merged PR. This rule makes every stub **visible, tracked, and gated** so none reaches `main` unnoticed.
+
+## Canonical marker (one greppable token)
+
+- Any intentional placeholder in non-test code is marked with **`# STUB:`** plus a reason, e.g. `# STUB: returns fixed score until ranking service lands (#142)`.
+- For unimplemented branches, prefer `raise NotImplementedError("STUB: <reason>")` — it is self-flagging (tests covering it fail).
+- One token only (`STUB`) so `grep`/CI can find every one of them.
+
+## Mock / fake data — tests only
+
+Mock objects, fixtures and fake datasets live in **tests** (`factory_boy`, pytest fixtures) or in explicit `management` commands / seed scripts. **Production code (`apps/`) must never** contain inline fake data, hardcoded sample payloads, or imports of test factories. A hardcoded "example" response is a `# STUB:`.
+
+## The ledger — `docs/STUBS.md`
+
+Every `# STUB:` / `NotImplementedError("STUB: …")` in `apps/` MUST have a matching entry in `docs/STUBS.md`:
+
+```
+| File:line | Reason | Test that must force the real impl | Owner | Date |
+|---|---|---|---|---|
+| apps/ranking/services.py:42 | fixed score until ranking lands | test_ranking_orders_by_score | @your-handle | 2026-05-27 |
+```
+
+CI fails if a STUB exists in `apps/` whose file is not listed in `docs/STUBS.md` (see Enforcement). This is what *forces* recording it — unlogged stubs do not merge.
+
+> **Ledger initialization.** On `/bootstrap`, `docs/STUBS.md` is initialized as an **empty ledger for this project** — the header row + the column definitions, with the example/template row removed. A project must never ship the untouched template (an example row referencing `apps/ranking/services.py` that does not exist signals the ledger was never adopted).
+
+## Lifecycle
+
+1. **GREEN (inner loop):** a stub is allowed only to get the current test green quickly. Mark it `# STUB:` immediately and add a `docs/STUBS.md` row.
+2. **REFACTOR:** replace the stub with real logic, or — if deferred deliberately — keep it marked + logged and add the test that will later force the implementation.
+3. **Quality Gate / PR:** `reviewer` and `security-scanner` explicitly flag any stub or hardcoded/fake data; unlogged stubs are 🔴. No `# STUB:` reaches `main` without a ledger entry; ideally none reaches `main` at all.
+
+## Triangulation (prevent stubs from passing)
+
+Defeat naive hardcoded returns by asserting behavior from **at least 2–3 distinct cases** (different inputs → different outputs), not a single example. `tester` writes triangulating cases so "return 42" cannot stay green. This is the strongest guard — a stub that can't pass the tests can't survive.
+
+## Enforcement (the gate)
+
+- **ruff** `FIX` rules (flake8-fixme) fail the build on leftover `TODO/FIXME/XXX/HACK` markers — secondary net for generic placeholders. Configured in `pyproject.toml` (`[tool.ruff.lint] select` includes `FIX`).
+- **`scripts/check_stubs.sh`** (run in `backend-ci.yml` and locally): greps `backend/apps/` for `STUB` / `NotImplementedError`, excludes tests, and **exits non-zero** for any stub whose file is not recorded in `docs/STUBS.md`. Run it locally before pushing.
+- **`/wrap-up`** reports residual STUBs at end of session.
+- **Reviewer/security gate:** a stub in production logic (especially anything returning auth/permission/financial values) is a blocker, not a nit.
+
+## Binds these agents (rule is auto-loaded)
+
+- `django-developer` — when stubbing to go GREEN, immediately add the `# STUB:` marker and a `docs/STUBS.md` row; remove in REFACTOR when possible.
+- `tester` — triangulate so hardcoded returns fail; add the test named in the ledger that will force the real implementation.
+- `reviewer` / `security-scanner` — at the Quality Gate, flag every stub / fake-data / unlogged marker.
+
+> Goal: stubs are a *visible, temporary* TDD tool — never silent technical debt that ships.
+
+<!-- Last reviewed/updated: 2026-05-27 -->
+
+<!-- END SOURCE docs/ai/rules/no-stubs.md -->
+
+
+<!-- SOURCE docs/ai/rules/preflight.md SHA256 bbda44d9ba504352a2e56f98daf753067f357bc05dfa3f6c0998e4807e677386 -->
+
+# Project kickoff preflight (hard gate)
+
+Before agents start work on a (new) project — and before the first feature pipeline — verify that the inputs and access needed to build correctly are present. This is a **hard gate**: if a critical item is missing, agents do NOT start coding; the orchestrator stops and either asks the user or fixes access. Runs automatically at project kickoff and on demand via `/preflight`.
+
+## What to verify (all CRITICAL)
+
+1. **Project brief / description.** A clear statement of what we are building: goals, scope, domain, key requirements. Source: `docs/PROJECT.md`, a README brief, or a description the user provided. If absent or vague → STOP and ask the user for a brief — `ba` cannot write meaningful user stories without it.
+2. **Tech stack.** The stack is declared (CLAUDE.md / README: Django 6 · DRF · PostgreSQL 18 · Docker) and dependencies are resolvable (`backend/pyproject.toml` present; versions consistent). If undeclared or contradictory → STOP and confirm with the user.
+3. **Library docs access — Context7.** The `context7` MCP is reachable so agents can check current Django/DRF APIs before implementing (`resolve-library-id` works; `CONTEXT7_API_KEY` set). If down → STOP, or proceed only on explicit user override (noting that APIs will be unverified against current docs).
+4. **GitHub project access.** `gh auth status` is authenticated AND the project repo is reachable (`gh repo view`), so PRs, CI, and history work. `github` MCP env (`GITHUB_PERSONAL_ACCESS_TOKEN`) set. If no access → STOP.
+5. **Maturity stage.** `docs/PROJECT.md` declares a stage (`demo / prototype / PoC / MVP / production`). If absent → ask the user via the runtime's question interface (options: demo / prototype / PoC / MVP / production / other) before dispatching `ba` — the pipeline depth depends on it (`docs/ai/rules/project-maturity.md`). "Other" is treated as MVP until clarified.
+6. **API contract link.** `CONTRACT_VERSION` is set in `.env` to a specific `claude-api-contract` tag (e.g. `v0.2.0`) AND `docs/api/openapi.yml` exists and is non-empty. Check: `grep -q '^CONTRACT_VERSION=' .env && test -s docs/api/openapi.yml`. If absent → STOP; run `bash scripts/pull_contract.sh` after setting the version. Without a contract pin, `api-architect` cannot read the schema, `tester` cannot write conformance tests, and CI will fail.
+
+## Gate behavior
+
+- All six are blockers. If any is ❌ → report the readiness checklist and STOP before dispatching `ba` / the feature pipeline.
+- Context7 (item 3) may be waived only on **explicit** user override; record that implementation will rely on the agent's training knowledge (knowledge cutoff), not current docs.
+- Contract pin (item 6) may be waived only if the project is in `demo` or `prototype` stage AND the user explicitly confirms no conformance testing is needed for this session.
+- Never start writing code, schemas, or migrations while a CRITICAL item is ❌.
+
+## Who runs it
+
+- The **orchestrator** runs the preflight at project kickoff (the first feature on a fresh project), delegating access checks (Context7, GitHub, stack deps) to `devops` and brief/stack comprehension to `ba`.
+- `ba` confirms it has a usable brief + declared stack + maturity stage BEFORE producing user stories.
+- The `/preflight` command runs the same check on demand.
+
+## Relation to `/doctor`
+
+`/doctor` checks the **environment** (tools, services, git hygiene). Preflight checks the **inputs to build** (brief, stack, docs/GitHub access, maturity stage, contract pin). On a fresh machine run `/doctor` first, then preflight before the first feature.
+
+<!-- Last reviewed/updated: 2026-06-08 -->
+
+<!-- END SOURCE docs/ai/rules/preflight.md -->
+
+
+<!-- SOURCE docs/ai/rules/verification.md SHA256 b21c21796a10f975b6cc90c4bdff6f6d27afd8feb9066ae4f74bb2b1dff8fe6a -->
+
+# Endpoint verification handoff (mandatory, automatic block)
+
+Every feature that adds or changes an endpoint MUST ship a **human-facing verification guide** so the user (or a reviewer) can confirm the slice works by hitting the live API — via **Swagger UI** and ready-to-paste **`curl` / `httpie`** commands. The automated conformance suite (schemathesis + django-contract-tester, see `docs/ai/rules/api-docs.md`) proves the implementation matches the external contract for CI; this guide is the manual, copy-paste smoke test a person runs against a running server. It is generated automatically at the end of the feature pipeline (this is "Варіант 1" — the automatic verification block) and on demand via `/verify`.
+
+> Why this exists: tests are green inside the container, but the user still wants a quick, concrete "open this URL / run this command / expect this status" checklist to trust the endpoint by hand. The guide is derived from the contract, never hand-invented, so it cannot drift from the real routes.
+
+## The deliverable — `docs/verify/<feature>.md`
+
+One markdown file per feature (slug matches the branch / feature name), written by `docs-writer` in the **Documentation** phase (phase 6) of the pipeline, BEFORE the PR opens. Required sections, in order:
+
+1. **Scope** — one line: which endpoints this feature covers (the same slice the PR ships).
+2. **Prerequisites** — base URL (`http://localhost:8000` in dev), how to bring the stack up (`docker compose up -d`), and how to obtain auth (token/session) if the endpoints require it.
+3. **Per endpoint** — for each `method path`:
+   - **Swagger UI step**: which operation to expand at `/api/schema/swagger/` and what to fill in.
+   - **`curl` example**: full command with method, headers, and a realistic request body (no secrets — use placeholders like `$TOKEN`).
+   - **Expected**: success status code + the key response fields to look for.
+   - **Auth / error cases**: the negative checks that matter — anonymous -> **401**, other user -> **403**, bad body -> **400**, missing -> **404**, conflict -> **409** — each as a one-line `curl` + expected code. Only list the codes the contract actually declares.
+4. **Done when** — a short checklist the user ticks: every success case returns its code, every auth/error case returns its code.
+
+Keep it copy-paste runnable. Bodies and codes come from `docs/project-state/endpoints.json` and `docs/api/openapi.yml` (see below) — do not invent fields the schema does not have.
+
+## Source of truth — `docs/project-state/endpoints.json` + the OpenAPI schema
+
+The verification guide is generated from a machine-readable route registry plus the committed (vendored external) OpenAPI schema, so it always matches the real contract:
+
+- **`docs/project-state/endpoints.json`** — the route registry. `api-architect` writes/updates an entry the moment it fixes a contract (phase 2), so the registry is the early, authoritative list of what the feature will expose. Schema per entry:
+
+  ```json
+  {
+    "method": "POST",
+    "path": "/api/v1/articles",
+    "app": "articles",
+    "feature": "article-crud",
+    "auth": "authenticated",
+    "statuses": [201, 400, 401],
+    "notes": "owner set from request.user"
+  }
+  ```
+
+  `auth` is one of `anonymous` | `authenticated` | `owner` | `admin`. `path` is the full versioned path (no trailing slash — ADR `0025`). The file is a JSON array of such objects. **Mapping to the contract-side registry:** the contract repo keeps its own committed `docs/project-state/endpoints.json` with a different schema (`operationId`, `scopes`, `auth: "bearerAuth"`, `surface`); this backend registry is derived from the contract in phase 2, not shared with it — `auth` here collapses the contract's `security` + `scopes` into four DRF-permission buckets, and `operationId`/`surface` are intentionally dropped (they matter to codegen/frontends, not to DRF tests).
+
+- **`docs/api/openapi.yml`** — the **external contract** vendored from `claude-api-contract` (pulled via `scripts/pull_contract.sh`, pinned by `CONTRACT_VERSION`). The source of truth for field shapes and the final code set. The backend does not generate it.
+
+### Three-way reconciliation (enforced like `app-readme.md`)
+
+After GREEN, before the PR opens, `docs-writer` reconciles the routes across **three** sources and they MUST agree:
+
+```
+docs/project-state/endpoints.json  <->  docs/api/openapi.yml  <->  docs/api/INDEX.md
+```
+
+`openapi.yml` (the external contract) is the **source of truth**. If `endpoints.json` or `INDEX.md` disagree (a renamed path, a dropped endpoint, a changed status code), they are wrong and get corrected to match the schema. Stale entries for endpoints no longer in the schema are removed from `endpoints.json`. This is the same discipline the README *Endpoints* section follows — `endpoints.json` simply makes it machine-checkable and feeds `/verify`.
+
+## Lifecycle (per feature)
+
+1. **Phase 2 — contract.** `api-architect` appends/updates the feature's endpoints in `docs/project-state/endpoints.json` as part of fixing the contract (the contract is incomplete until the registry entry exists).
+2. **Phases 3-4 — RED/GREEN.** No verification work; the registry entry already exists.
+3. **Phase 6 — docs.** `docs-writer`:
+   - runs the three-way reconciliation above;
+   - generates/refreshes `docs/verify/<feature>.md` from `endpoints.json` + `openapi.yml`;
+   - includes the verify file in the PR.
+4. **On demand.** `/verify` regenerates `docs/verify/<feature>.md` from the same sources; with `--run` it additionally executes the guide against the live server and reports pass/fail (see `.claude/commands/verify.md`).
+
+## Binds these agents (loaded per-agent via `@`-reference)
+
+- `api-architect` — the contract is incomplete until the feature's routes are recorded in `docs/project-state/endpoints.json` (method, path, app, auth, declared statuses).
+- `docs-writer` — owns `docs/verify/<feature>.md`; runs the three-way reconciliation (`endpoints.json <-> openapi.yml <-> INDEX.md`) and generates the guide before declaring the PR ready.
+- `reviewer` — at the Quality Gate, flags a PR that adds/changes an endpoint without a matching `docs/verify/<feature>.md` or whose `endpoints.json` disagrees with the schema.
+- `tester` — the negative cases listed in the guide (401/403/400/404/409) must each correspond to a real test; the guide is the manual mirror of those tests, never a superset of what is tested.
+
+> Goal: the moment a feature is green, the user has a concrete, contract-derived "hit these routes, expect these codes" guide — generated, never guessed, and impossible to drift from the real API.
+<!-- Last reviewed/updated: 2026-06-01 -->
+
+<!-- END SOURCE docs/ai/rules/verification.md -->
+
+
 <!-- SOURCE docs/ai/rules/output-language.md SHA256 768338a905daaea7bb2f3f330b03d2cd33ac7fdec2297a88951ad1afae24c43a -->
 
 # Output language
@@ -395,6 +335,84 @@ preferences only to the shared file. If neither the session nor project
 declares a preference, ask once.
 
 <!-- END SOURCE docs/ai/rules/output-language.md -->
+
+
+<!-- SOURCE docs/ai/rules/tdd.md SHA256 1d610e093d0b0910dfadb84f66d3e66eb3e53566ff38a7ae7c1287b3f0dceb6c -->
+
+# TDD in Python (mandatory)
+
+## Iron rule
+
+**No line of production code without a failing test first.**
+
+Cycle for each unit of functionality:
+
+1. **RED** — write a test describing the expected behavior. Run it — it must fail for the expected reason (not due to an import/syntax error).
+2. **GREEN** — write the MINIMAL code to make the test pass. No premature generalization.
+3. **REFACTOR** — clean up the code and tests, tests stay green.
+
+Repeat in small steps. One test → a bit of code → green → refactor.
+
+> GREEN may use a temporary stub / hardcoded return to go green fast — but every stub must be marked `# STUB:` and recorded in `docs/STUBS.md`, and must never reach `main` unlogged. Rules and the CI gate: docs/ai/rules/no-stubs.md.
+
+## Double-loop TDD — outside-in at the API boundary
+
+Our adaptation of Harry Percival's *Test-Driven Development with Python* ("Obey the Testing Goat"). We keep his discipline — test-first, Red-Green-Refactor, minimal code, **test behavior not implementation** — but the **outer loop is an API feature test, not a browser functional test**, because for a DRF backend the user-facing boundary is the HTTP endpoint.
+
+- **Outer loop (acceptance / functional):** a failing DRF `APIClient` test for the endpoint. It is our functional test — it drives the feature and goes green only when the whole slice works end to end (status code, response shape, DB state, authorization).
+- **Inner loop (unit):** fast RED → GREEN → REFACTOR cycles on model methods, serializer validators, permissions, and services — the small steps that make the outer test pass.
+
+Flow per feature: **outer API test RED → run the inner unit loop (RED→GREEN→REFACTOR) until the outer test is GREEN → refactor.** This maps directly onto the pipeline below (`api-architect` sets the contract → `tester` writes the failing outer test → `django-developer` greens it via inner loops).
+
+Why not the literal browser-driven double-loop here: browser/E2E tests are slow and flaky, so they make a poor tight RED driver — especially for an automated agent that iterates on test output and needs fast, deterministic signals; the backend ships before the frontend (separate PRs), so a browser FT cannot even go red first; and the endpoint, not the rendered page, is the real contract boundary. Browser E2E (`qa`, tooling from the `playwright` plugin) stays a **thin top layer** for genuine cross-stack journeys and post-deploy smoke on staging — never the inner-loop driver. Rationale recorded in `docs/decisions/0001-tdd-outside-in-at-api-boundary.md`.
+
+## Order for a backend feature
+
+1. `api-architect` fixes the endpoint contract (method, path, body, response, codes, permissions).
+2. `tester` writes a feature test via DRF `APIClient` that hits the endpoint and checks:
+   - status code,
+   - response shape (fields, types),
+   - DB state after the request,
+   - authorization (anonymous / other user → 401/403).
+   The test FAILS (the endpoint does not exist yet).
+3. `django-developer` adds the model/serializer/view/route — just enough to green the test. Any stub used to go green is marked + logged per docs/ai/rules/no-stubs.md.
+4. Refactor + `ruff`.
+
+## What to test / what to skip
+
+**Always test:**
+- custom business logic, model methods, serializer validators;
+- every endpoint: all response codes, access rights (incl. IDOR — user A cannot touch user B's object), pagination/filters/throttling;
+- edge cases and errors (400/401/403/404/409);
+- signals, celery tasks, complex queries.
+
+**Can skip:**
+- trivial CRUD fully covered by standard DRF with no customization;
+- auto-generated migrations without data logic;
+- trivial `__str__`.
+
+## Triangulation
+
+Assert behavior from at least 2–3 distinct cases (different inputs → different outputs), not a single example, so a hardcoded/stub return cannot stay green. See docs/ai/rules/no-stubs.md.
+
+## Tools
+
+- `pytest` + `pytest-django` (fixtures, `@pytest.mark.django_db`).
+- `factory_boy` for factories instead of manual object creation.
+
+<!-- END SOURCE docs/ai/rules/tdd.md -->
+
+
+## Path-scoped rules (pointers)
+
+Read the full source before creating, editing or reviewing a matching file.
+
+- `docs/ai/rules/docker-commands.md` — `docker-compose*.yml`, `**/*.Dockerfile`, `Dockerfile`, `.dockerignore`, `Makefile`, `gunicorn.conf.py`
+- `docs/ai/rules/environment.md` — `.claude/settings.json`, `.mcp.json`, `.env.example`, `scripts/setup-wsl.sh`, `scripts/detect-env.py`, `scripts/session-start.py`, `scripts/install.sh`
+- `docs/ai/rules/api-docs.md` — `**/views.py`, `**/urls.py`, `**/serializers.py`, `**/schema.py`, `docs/api/**`, `CONTRACT_VERSION`, `scripts/pull_contract.sh`, `scripts/check_contract_conformance.sh`
+- `docs/ai/rules/project-maturity.md` — `**/PROJECT.md`, `docs/project-state/project.json`
+- `docs/ai/rules/serializers-permissions.md` — `**/serializers.py`, `**/permissions.py`, `**/views.py`
+- `docs/ai/rules/testing.md` — `**/tests/**`, `**/test_*.py`, `**/conftest.py`, `**/settings_test.py`
 
 
 <!-- END ROLE PACK project-onboarding -->

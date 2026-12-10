@@ -522,20 +522,20 @@ Claude PreToolUse parses structured edit paths and recognized `apply_patch` add/
 
 6. **Manual follow-ups (plugins)** — ❗ **Requires your action in the Claude UI; cannot be automated by the agent.** This does NOT block starting work — you can paste these later. Print these for the user to paste inside `claude`:
    ```
-   /plugin install superpowers@claude-plugins-official
-   /plugin install playwright@claude-plugins-official
    /plugin install github@claude-plugins-official
    /plugin install context7@claude-plugins-official
+   /plugin install playwright@claude-plugins-official
    /plugin marketplace add jarrodwatts/claude-hud
    /plugin install claude-hud
    /claude-hud:setup
    ```
 
    > `github@claude-plugins-official` and `context7@claude-plugins-official` provide
-   > the GitHub + Context7 MCP via plugins (recommended baseline, ADR `0011`/`0024`), so the
-   > `.mcp.json` + `enabledMcpjsonServers` path is an optional fallback — don't enable
+   > the GitHub + Context7 MCP via plugins (committed baseline, ADR `0031`, D24), so the
+   > pinned `.mcp.json` + `enabledMcpjsonServers` path is an optional fallback — don't enable
    > both. Tokens are still needed: `GITHUB_PERSONAL_ACCESS_TOKEN` for the `gh` CLI,
-   > `CONTEXT7_API_KEY` for context7. `claude-hud` is a personal/global HUD, not committed.
+   > `CONTEXT7_API_KEY` for context7 (read from env). `superpowers` and `claude-hud` are
+   > personal/global plugins, not committed.
 
    ### ⏸ Checkpoint — Resume from this step
 
@@ -602,4 +602,4 @@ When the current request arguments contains `--dry-run`:
 
 > Pairs with `/doctor` (mode detection / scenario classification) and `/synthesize-brief` (next step after Mode A if briefs are present in `docs/`).
 
-<!-- Last reviewed/updated: 2026-12-01 (P10: foreign project → project-onboarding, then /adopt) -->
+<!-- Last reviewed/updated: 2026-12-10 (P12 W1: D24 plugin install block, ADR 0031) -->
