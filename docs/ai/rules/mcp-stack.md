@@ -2,7 +2,7 @@
 
 Configured in `.mcp.json`, enabled in `.claude/settings.json` (`enabledMcpjsonServers`). Set the env vars before use.
 
-> **Recommended mechanism (ADR `0011`):** `github` and `context7` are provided by the **official plugins** `github@claude-plugins-official` + `context7@claude-plugins-official` (auto-enabled via `enabledPlugins`). The `.mcp.json` + `enabledMcpjsonServers` setup below is the **optional committed fallback** — do NOT enable both at once (the same MCP would be registered twice). Either way the **tool names are identical**, so everything below applies unchanged. Tokens are still required: `GITHUB_PERSONAL_ACCESS_TOKEN` (also used by the `gh` CLI) and `CONTEXT7_API_KEY`.
+> **Committed baseline (ADR `0031`, D24):** `github` and `context7` are provided by the **official plugins** `github@claude-plugins-official` + `context7@claude-plugins-official` (auto-enabled via `enabledPlugins`). The pinned `.mcp.json` + `enabledMcpjsonServers` setup below is the **optional committed fallback** (`github-mcp-server:v2.3.0`, `@upstash/context7-mcp@4.9.8`; secrets through `env`) — do NOT enable both at once (the same MCP would be registered twice). Either way the **tool names are identical**, so everything below applies unchanged. Tokens are still required: `GITHUB_PERSONAL_ACCESS_TOKEN` (also used by the `gh` CLI) and `CONTEXT7_API_KEY`.
 
 ## GitHub MCP (`github`) — env `GITHUB_PERSONAL_ACCESS_TOKEN`
 
@@ -40,4 +40,4 @@ Up-to-date library docs.
 - `api-architect`, `django-developer` — verify current Django/DRF/PostgreSQL APIs via context7 (`resolve-library-id` → `get-library-docs`) before designing/implementing.
 
 > Loaded per-agent via `docs/ai/rules/mcp-stack.md` in each agent's prompt, not via the global CLAUDE.md import block (the orchestrator rarely calls MCP directly).
-<!-- Last reviewed/updated: 2026-06-01 (github/context7 via official plugins; .mcp.json is fallback — ADR 0011) -->
+<!-- Last reviewed/updated: 2026-12-10 (D24: github/context7 via official plugins; pinned .mcp.json is fallback — ADR 0031) -->

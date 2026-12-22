@@ -25,3 +25,5 @@ jobs:
         run: |
           python scripts/ai/generate_adapters.py --check
           python scripts/build_instruction_manifest.py --check
+      - name: Check role effort and model policy (D22)
+        run: python scripts/ai/model_policy.py --root .

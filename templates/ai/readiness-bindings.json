@@ -1,6 +1,60 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "kind": "django",
+  "target_commands": {
+    "django_check_deploy": {
+      "sh": [
+        "docker compose -f docker-compose.staging.yml exec backend python manage.py check --deploy --fail-level WARNING"
+      ],
+      "ps1": [
+        "docker compose -f docker-compose.staging.yml exec backend python manage.py check --deploy --fail-level WARNING"
+      ]
+    },
+    "django_app_server": {
+      "sh": [
+        "docker compose -f docker-compose.staging.yml top backend"
+      ],
+      "ps1": [
+        "docker compose -f docker-compose.staging.yml top backend"
+      ]
+    },
+    "django_database": {
+      "sh": [
+        "docker compose -f docker-compose.staging.yml exec db pg_isready -U <POSTGRES_USER>",
+        "docker compose -f docker-compose.staging.yml exec backend python manage.py migrate --check"
+      ],
+      "ps1": [
+        "docker compose -f docker-compose.staging.yml exec db pg_isready -U <POSTGRES_USER>",
+        "docker compose -f docker-compose.staging.yml exec backend python manage.py migrate --check"
+      ]
+    },
+    "django_static_media": {
+      "sh": [
+        "curl -fsSI https://<STAGING_HOST>/static/admin/css/base.css"
+      ],
+      "ps1": [
+        "(Invoke-WebRequest -UseBasicParsing -Method Head https://<STAGING_HOST>/static/admin/css/base.css).StatusCode"
+      ]
+    },
+    "startup_health": {
+      "sh": [
+        "curl -fsS -o /dev/null -w '%{http_code}\\n' https://<STAGING_HOST>/api/v1/health/"
+      ],
+      "ps1": [
+        "(Invoke-WebRequest -UseBasicParsing https://<STAGING_HOST>/api/v1/health/).StatusCode"
+      ]
+    },
+    "target_smoke": {
+      "sh": [
+        "curl -fsS -o /dev/null -w '%{http_code}\\n' https://<STAGING_HOST>/api/v1/health/",
+        "curl -s -o /dev/null -w '%{http_code}\\n' https://<STAGING_HOST>/api/v1/<PROTECTED_PATH>"
+      ],
+      "ps1": [
+        "(Invoke-WebRequest -UseBasicParsing https://<STAGING_HOST>/api/v1/health/).StatusCode",
+        "(Invoke-WebRequest -UseBasicParsing -SkipHttpErrorCheck https://<STAGING_HOST>/api/v1/<PROTECTED_PATH>).StatusCode"
+      ]
+    }
+  },
   "bindings": {
     "contract_integrity": {
       "catalog": "templates/ai/checks/django-backend.json",

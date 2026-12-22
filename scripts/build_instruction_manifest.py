@@ -39,6 +39,7 @@ def render(root: Path) -> str:
              "scripts/ai/install_git_hooks.py", "scripts/ai/test_git_hooks.py",
              ".codex/config.toml", ".codex/hooks.json", "docs/ai/legacy-inventory.json",
              "docs/ai/production-structure.md", "docs/ai/legacy/claude-startup.md",
+             "docs/ai/model-effort.md",
              "templates/ai/seed-inputs.json"}
     names.update(adapters["sources"])
     names.update(adapters["files"])

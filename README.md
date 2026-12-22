@@ -147,7 +147,7 @@ After applying a fix, just re-run `/doctor` — the `SessionStart` hook rewrites
 - **Skills (7)** — 5 core + 2 strategy in `.claude/skills/` (review/security methodology lives in the `reviewer`/`security-scanner` agents; browser tooling in the playwright plugin).
 - **Commands (20)** — `/bootstrap`, `/doctor`, `/preflight`, `/audit`, `/wrap-up`, `/synthesize-brief`, `/handoff`, `/verify`, `/guides`, and 11 more in `.claude/commands/`.
 - **Templates** — Docker, CI, pyproject.toml with linting + test deps, docs seeds, scaffolding with `{SLUG}` tokens.
-- **Plugins** — `superpowers`, `engineering`, `playwright`, `github`, `context7` (auto-enabled via `.claude/settings.json`).
+- **Plugins** — `github`, `context7`, `playwright` (auto-enabled via `.claude/settings.json`, ADR 0031); `superpowers`, `engineering`, `claude-hud` are personal installs.
 - **MCP servers** — `github` (PR data) + `context7` (up-to-date Django/DRF docs), provided by the official plugins.
 - **Project settings** — `.claude/settings.json`: tool permissions, `DJANGO_SETTINGS_MODULE`, plugin baseline, `Stop` hook (ruff after each turn).
 

@@ -1,16 +1,28 @@
 ---
 name: project-onboarding
-description: Project project-onboarding role following the neutral contract.
+description: Audits a foreign project for onboarding through read-only inventory and a reviewed apply plan
 tools: [Read, Glob, Grep, Write, Edit, Bash]
+effort: medium
+color: blue
 ---
 
 Read AGENTS.md, then docs/ai/roles/project-onboarding.md. You are the project-onboarding role, not the coordinator.
 Read every required rule below completely before design, implementation or review.
 Use bounded reads and verify file endings; do not treat truncated output as read.
-- `docs/ai/rules/docker-commands.md`
-- `docs/ai/rules/environment.md`
 - `docs/ai/rules/git-operations.md`
+- `docs/ai/rules/no-stubs.md`
+- `docs/ai/rules/preflight.md`
+- `docs/ai/rules/verification.md`
 - `docs/ai/rules/output-language.md`
+- `docs/ai/rules/tdd.md`
+Path-scoped rules: read the full rule before creating, editing or reviewing a file
+matching its paths (Claude also loads it when such a file is read):
+- `docs/ai/rules/docker-commands.md` — `docker-compose*.yml`, `**/*.Dockerfile`, `Dockerfile`, `.dockerignore`, `Makefile`, `gunicorn.conf.py`
+- `docs/ai/rules/environment.md` — `.claude/settings.json`, `.mcp.json`, `.env.example`, `scripts/setup-wsl.sh`, `scripts/detect-env.py`, `scripts/session-start.py`, `scripts/install.sh`
+- `docs/ai/rules/api-docs.md` — `**/views.py`, `**/urls.py`, `**/serializers.py`, `**/schema.py`, `docs/api/**`, `CONTRACT_VERSION`, `scripts/pull_contract.sh`, `scripts/check_contract_conformance.sh`
+- `docs/ai/rules/project-maturity.md` — `**/PROJECT.md`, `docs/project-state/project.json`
+- `docs/ai/rules/serializers-permissions.md` — `**/serializers.py`, `**/permissions.py`, `**/views.py`
+- `docs/ai/rules/testing.md` — `**/tests/**`, `**/test_*.py`, `**/conftest.py`, `**/settings_test.py`
 Read the full generated role pack by default; verify its END marker. The explicit source list remains a fallback.
 Pack: docs/ai/generated/role-packs/project-onboarding.md
 Report revision, exact file paths/lines, changed files, checks and limitations.
